@@ -35,6 +35,27 @@ merges in with as few conflicts as possible.
 Settings, accounts and caches are shared with any official Aurora install on
 the same PC: what Preferences changes in one applies to the other.
 
+## Protocol audit
+
+The grid checks that the agent is allowed to do something, not that the user
+meant it: a viewer bug that purges a folder, pays, or puts an object for sale
+is applied like a click, and some of that cannot be undone. To review what
+Aurora can send, `scripts/protocol-audit.ps1` compares it, statically, with the
+official Second Life viewer's latest release:
+
+```powershell
+git clone -c core.longpaths=true https://github.com/secondlife/viewer ..\viewer   # once, next to the repository
+./scripts/protocol-audit.ps1    # -> .scratch\protocol-audit.md and .json
+```
+
+The report sets out the wire layout of every UDP message
+(`message_template.msg`), the messages each viewer sends with their send
+sites, tiered by what a wrong send can destroy (Loss, Rights, Others, Region,
+Structure, Profile), the capabilities each asks for, Aurora's HTTP writes
+(AIS deletes and purges included) and the Generic / Estate methods. It reads
+both source trees only, at the newest `Second_Life_Release` tag of `..\viewer`
+(`-Ref` for another), without changing its checkout. It runs in about 20 s.
+
 ## Versions
 
 A fork release is a tag on the fork: **`vX.Y.Z-fork.N`**.
@@ -75,6 +96,9 @@ Only upstream's published releases come in (`vX.Y.Z` for stable, or a
    check that `fork.rs` still does what this page says.
 4. `./scripts/check.ps1`, then test the fork's features in the viewer
    (`cargo run -p aurora-viewer -- --title "Test sync-vX.Y.Z"`).
+   Run `./scripts/protocol-audit.ps1 -Out .scratch/audit-after.md` and compare
+   its JSON with a run made before the merge: a new message, capability or
+   HTTP write in a Loss or Rights tier is read before the sync goes in.
 5. Push to the fork and merge the pull request on the fork
    (`gh pr create --repo iamsabr/Aurora-Viewer`).
 6. Tag the fork release on the merged `main` and push the tag to the fork:
