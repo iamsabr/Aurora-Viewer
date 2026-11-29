@@ -1,3 +1,14 @@
+// Original copyright notices of the code this file ports or follows, from the
+// Second Life viewer and Catznip sources (indra/):
+//   llui/llfloater.cpp
+//     Copyright (C) 2010, Linden Research, Inc.
+//     Copyright (C) 2010-2016, Kitty Barnett
+//     originally LGPL 2.1 only
+// Translated to Rust and modified by the Aurora Viewer contributors from
+// November 2026 on (dates in the Git history). LGPL 2.1 code is distributed
+// here under GPL-3.0-or-later.
+// See NOTICE.md.
+
 //! What this fork's builds do differently from the official viewer. The fork
 //! (see FORK.md at the repository root) is built and used on its own, never
 //! sent upstream, so anything that would reach the official project's
