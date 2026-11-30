@@ -44,8 +44,12 @@ A fork release is a tag on the fork: **`vX.Y.Z-fork.N`**.
 - A build between two fork tags reads `X.Y.Z-fork.N+<commits>.g<commit>`.
 
 Help › About and the log show this version. `v0.9.14-fork.1` is built on
-upstream's 0.9.14 betas (up to 2026-11-24); the next upstream stable release
-merged in starts the next number.
+upstream's 0.9.14 betas (up to 2026-11-24); `v0.9.14-fork.2` on upstream's
+stable `v0.9.14`, with the minimized window width.
+
+Since upstream 0.9.14, a file that ports Legacy Viewer or Catznip code opens
+with the copyright notice of its sources (AGENTS.md, section 2), checked by a
+test: the fork's own ported files follow it too.
 
 ## Building the day-to-day viewer
 
