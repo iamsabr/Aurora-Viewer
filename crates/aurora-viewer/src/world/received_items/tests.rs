@@ -478,3 +478,160 @@ fn received_filing_disabled_while_keep_waits_preserves_the_original_answer() {
         matches!(&commands[..], [NetCommand::SendImDialog { dialog: im::INVENTORY_ACCEPTED, bucket, .. }] if bucket == expected.as_bytes())
     );
 }
+
+fn in_region(w: &mut World, handle: u64, name: &str) {
+    w.set_main_region(handle);
+    w.ensure_region(handle, (256, 256)).name = name.into();
+}
+
+fn filed_in(w: &World) -> String {
+    let parent = w.inventory.items[&ITEM].parent;
+    assert_eq!(
+        w.inventory.folders[&parent].info.parent,
+        root(&w.inventory).expect("received folder")
+    );
+    w.inventory.folders[&parent].info.name.clone()
+}
+
+/// The day `folder_name` writes, in the PC's time zone, for the test's
+/// expectations.
+fn day(received: i64) -> String {
+    use chrono::TimeZone;
+    chrono::Local
+        .timestamp_opt(received, 0)
+        .earliest()
+        .expect("valid time")
+        .format("%Y-%m-%d")
+        .to_string()
+}
+
+#[test]
+fn received_filing_folder_naming_defaults_and_persistence() {
+    use crate::settings::{ReceivedFolder, Settings};
+    let old: Settings = serde_json::from_str(r#"{"sort_received_items":true}"#).unwrap();
+    assert!(old.sort_received_items, "the switch alone keeps working");
+    assert_eq!(
+        old.received_items_folder,
+        ReceivedFolder::Sender,
+        "an older settings file files by sender"
+    );
+    assert!(!old.received_items_date);
+    let settings = Settings {
+        received_items_folder: ReceivedFolder::Region,
+        received_items_date: true,
+        ..Default::default()
+    };
+    let saved: Settings = serde_json::from_str(&serde_json::to_string(&settings).unwrap()).unwrap();
+    assert_eq!(saved.received_items_folder, ReceivedFolder::Region);
+    assert!(saved.received_items_date);
+}
+
+#[test]
+fn received_filing_folder_name_adds_the_local_day_only_when_asked() {
+    let at = 1_796_554_800; // 2026-12-06 11:00 UTC
+    assert_eq!(folder_name("Test Resident", at, false), "Test Resident");
+    assert_eq!(folder_name("Test Resident", at, true), format!("Test Resident - {}", day(at)));
+    assert_eq!(folder_name("Home Region", at, true), format!("Home Region - {}", day(at)));
+}
+
+#[test]
+fn received_filing_by_region_uses_the_region_where_the_offer_arrived() {
+    let mut w = world();
+    w.received_items.naming = Naming {
+        by_region: true,
+        date: false,
+    };
+    in_region(&mut w, 1000 << 40 | 1000 << 8, "Home Region");
+    item(&mut w, 6);
+    let notification = deliver(&mut w, offer(false, 6));
+    // a teleport before the filing does not change where the gift came
+    in_region(&mut w, 1001 << 40 | 1000 << 8, "East Region");
+    w.respond_notification(notification, super::super::notifications::Response::Accept);
+    run(&mut w);
+    assert_eq!(filed_in(&w), "Home Region");
+    assert!(child(&w.inventory, root(&w.inventory).unwrap(), "Test Resident").is_none());
+}
+
+#[test]
+fn received_filing_by_region_files_a_scripted_delivery_in_its_region() {
+    let mut w = world();
+    w.received_items.naming = Naming {
+        by_region: true,
+        date: false,
+    };
+    in_region(&mut w, 1000 << 40 | 1000 << 8, "Home Region");
+    let notification = deliver(&mut w, offer(true, 6));
+    let (commands, _) = w.respond_notification(notification, super::super::notifications::Response::Accept);
+    assert!(commands.is_empty(), "the acceptance waits for its destination");
+    let accepted = run(&mut w);
+    let destination = child(&w.inventory, root(&w.inventory).unwrap(), "Home Region").expect("region folder");
+    assert!(accepted.iter().any(|c| matches!(
+        c,
+        NetCommand::SendImDialog { dialog: im::TASK_INVENTORY_ACCEPTED, bucket, .. } if bucket == destination.as_bytes()
+    )));
+}
+
+#[test]
+fn received_filing_by_region_keeps_the_sender_folder_without_a_region() {
+    // offline: it arrives at login, wherever the agent logs in
+    let mut w = world();
+    w.received_items.naming = Naming {
+        by_region: true,
+        date: false,
+    };
+    in_region(&mut w, 1000 << 40 | 1000 << 8, "Home Region");
+    item(&mut w, 6);
+    let mut offline = offer(false, 6);
+    offline.offline = true;
+    let notification = deliver(&mut w, offline);
+    w.respond_notification(notification, super::super::notifications::Response::Accept);
+    run(&mut w);
+    assert_eq!(filed_in(&w), "Test Resident");
+    // the region's name not known yet
+    let mut w = world();
+    w.received_items.naming = Naming {
+        by_region: true,
+        date: false,
+    };
+    item(&mut w, 6);
+    let notification = deliver(&mut w, offer(false, 6));
+    w.respond_notification(notification, super::super::notifications::Response::Accept);
+    run(&mut w);
+    assert_eq!(filed_in(&w), "Test Resident");
+}
+
+#[test]
+fn received_filing_with_the_date_names_sender_and_region_folders_by_day() {
+    for by_region in [false, true] {
+        let mut w = world();
+        w.received_items.naming = Naming { by_region, date: true };
+        in_region(&mut w, 1000 << 40 | 1000 << 8, "Home Region");
+        item(&mut w, 6);
+        let before = crate::ui::inventory::view::now();
+        let notification = deliver(&mut w, offer(false, 6));
+        let after = crate::ui::inventory::view::now();
+        w.respond_notification(notification, super::super::notifications::Response::Accept);
+        run(&mut w);
+        let base = if by_region { "Home Region" } else { "Test Resident" };
+        let name = filed_in(&w);
+        assert!([day(before), day(after)].iter().any(|d| name == format!("{base} - {d}")), "{name}");
+    }
+}
+
+#[test]
+fn received_filing_dates_an_offline_delivery_by_its_message_time() {
+    let mut w = world();
+    w.received_items.naming = Naming {
+        by_region: false,
+        date: true,
+    };
+    item(&mut w, 6);
+    let sent = 1_796_554_800; // 2026-12-06 11:00 UTC
+    let mut offline = offer(false, 6);
+    offline.offline = true;
+    offline.timestamp = sent as u32;
+    let notification = deliver(&mut w, offline);
+    w.respond_notification(notification, super::super::notifications::Response::Accept);
+    run(&mut w);
+    assert_eq!(filed_in(&w), format!("Test Resident - {}", day(sent)));
+}

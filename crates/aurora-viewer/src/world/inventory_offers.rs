@@ -363,7 +363,8 @@ impl World {
             .any(|n| n.id == id && matches!(n.data, Data::Inventory { task: true, .. }));
         let named = self.name_giver_notice(id, im.from_agent_id, from_object);
         if !self.rlva_inventory_offer(im, id) {
-            self.received_items.offer(im, id);
+            let region = self.region_name();
+            self.received_items.offer(im, id, &region);
         }
         if !self.inventory_offers.auto_accept || self.rlva_inventory_offer_needs_confirmation(im) {
             return false;

@@ -12651,6 +12651,10 @@ impl App {
         self.world.events_this_frame = 0;
         self.sync_script_debug();
         self.world.received_items.enabled = self.settings.sort_received_items;
+        self.world.received_items.naming = crate::world::received_items::Naming {
+            by_region: self.settings.received_items_folder == crate::settings::ReceivedFolder::Region,
+            date: self.settings.received_items_date,
+        };
         // FSMarkObjects, before the frame's events: the first lines after
         // the login are marked too (AURORA_DEMO_OBJECT_CHAT=…:spoof: on for
         // the run)
@@ -12700,9 +12704,7 @@ impl App {
         self.world.payments.direct_above = self.settings.notify_direct_above.then_some(self.settings.notify_direct_threshold);
         self.world.payments.received_above = self.settings.notify_money_above.then_some(self.settings.notify_money_threshold);
         self.world.received_items.enabled_since = self.settings.received_items_since;
-        if self.demo
-            && self.frame_count == 700
-            && std::env::var("AURORA_DEMO_INVENTORY").is_ok_and(|mode| mode.ends_with("received-filing"))
+        if self.demo && self.frame_count == 700 && std::env::var("AURORA_DEMO_INVENTORY").is_ok_and(|mode| mode.contains("received-filing"))
         {
             self.inventory_ui.expand_all = Some(true);
         }
@@ -27539,6 +27541,8 @@ impl ApplicationHandler for App {
                         | "aurora-received-sort"
                         | "aurora-received-sort-name"
                         | "received-filing"
+                        | "received-filing-region"
+                        | "received-filing-region-date"
                         | "aurora-received-filing"
                         | "aurora-received-unread"
                         | "aurora-received-unread-compact"
@@ -27902,11 +27906,20 @@ impl ApplicationHandler for App {
                         self.inventory_ui.selection.clear();
                         self.settings.inventory.received_sort.folders_by_name = view.ends_with("-name");
                     }
-                    if view.ends_with("received-filing") || view.starts_with("aurora-received-unread") {
+                    if view.contains("received-filing") || view.starts_with("aurora-received-unread") {
                         self.settings.sort_received_items = true;
                         self.settings.received_items_since = 0;
+                        // folders by region, and the day after the name
+                        if view.contains("-region") {
+                            self.settings.received_items_folder = crate::settings::ReceivedFolder::Region;
+                        }
+                        self.settings.received_items_date = view.ends_with("-date");
+                        self.world.received_items.naming = crate::world::received_items::Naming {
+                            by_region: view.contains("-region"),
+                            date: view.ends_with("-date"),
+                        };
                         crate::world::received_items::demo(&mut self.world);
-                        self.inventory_ui.tab = usize::from(view.ends_with("received-filing"));
+                        self.inventory_ui.tab = usize::from(view.contains("received-filing"));
                     }
                     if view == "worn" {
                         self.inventory_ui.tab = 3;

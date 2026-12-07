@@ -159,6 +159,26 @@ pub fn page(cx: &mut Cx) {
             tr!("received-filing-help"),
             &field!(sort_received_items),
         );
+        // the folder's name: the sender by default, or the region where
+        // the offer arrived, and the day it arrived
+        let off = !cx.s.sort_received_items;
+        cx.subs(off, |cx| {
+            use crate::settings::ReceivedFolder;
+            cx.combo(
+                tr!("received-filing-folder"),
+                tr!("received-filing-folder-help"),
+                &field!(received_items_folder),
+                &[
+                    (ReceivedFolder::Sender, tr!("received-filing-folder-sender")),
+                    (ReceivedFolder::Region, tr!("received-filing-folder-region")),
+                ],
+            );
+            cx.toggle(
+                tr!("received-filing-date"),
+                tr!("received-filing-date-help"),
+                &field!(received_items_date),
+            );
+        });
         if changed {
             cx.s.received_items_since = crate::ui::inventory::view::now();
         }

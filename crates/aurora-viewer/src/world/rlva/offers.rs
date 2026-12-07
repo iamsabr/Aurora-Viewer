@@ -490,8 +490,9 @@ impl crate::world::World {
     }
     pub(crate) fn rlva_configure(&mut self, enabled: bool) {
         if !enabled {
+            let region = self.region_name();
             for (id, im) in self.rlva.offers.ordinary_offers() {
-                self.received_items.offer(&im, id);
+                self.received_items.offer(&im, id, &region);
             }
         }
         self.rlva.configure(enabled);
@@ -537,8 +538,9 @@ impl crate::world::World {
             .offers
             .retain_notifications(|id| self.notifications.list.iter().any(|notification| notification.id == id));
         if !self.rlva.preferences.allow_shared_offers {
+            let region = self.region_name();
             for (id, im) in self.rlva.offers.ordinary_offers() {
-                self.received_items.offer(&im, id);
+                self.received_items.offer(&im, id, &region);
             }
         }
         for notice in std::mem::take(&mut self.rlva.offers.notices) {

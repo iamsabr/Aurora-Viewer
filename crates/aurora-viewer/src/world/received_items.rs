@@ -13,6 +13,9 @@
 //! item/category (inventory_offer_handler, llimprocessing.cpp); scripted offers
 //! choose their destination in the acceptance bucket (inventory_task_offer_callback,
 //! llviewermessage.cpp). Existing inventory is never classified by ownership.
+//! The folder is named after the sender, or the region the agent was in when
+//! the offer arrived, optionally followed by that day's date (an Aurora
+//! feature: Firestorm has no such filing).
 
 use super::World;
 use super::inventory::{FetchState, Inventory, actions};
@@ -84,6 +87,30 @@ struct Sender {
     group: bool,
     /// Only direct avatar offers carry a legacy avatar name in their header.
     legacy: String,
+    /// The agent's region when the offer arrived; empty for an offline
+    /// offer, which arrives at login wherever the agent logs in.
+    region: String,
+    /// When the offer arrived (Unix time): the message's time for an offline
+    /// offer, so a backlog read the next morning keeps its own day.
+    received: i64,
+}
+
+/// How the folder of a delivery is named (Preferences › Inventory ›
+/// Received items).
+#[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
+pub struct Naming {
+    pub by_region: bool,
+    pub date: bool,
+}
+
+/// The folder name for a sender or region `base`, followed by the local day
+/// of `received` when `date` is on: "Example Region - 2026-12-06".
+fn folder_name(base: &str, received: i64, date: bool) -> String {
+    use chrono::TimeZone;
+    match chrono::Local.timestamp_opt(received, 0).earliest().filter(|_| date) {
+        Some(day) => format!("{base} - {}", day.format("%Y-%m-%d")),
+        None => base.to_owned(),
+    }
 }
 
 enum Delivery {
@@ -113,6 +140,7 @@ struct Moving {
 pub struct ReceivedItems {
     pub enabled: bool,
     pub enabled_since: i64,
+    pub naming: Naming,
     offers: HashMap<u64, Sender>,
     destinations: HashMap<u64, Uuid>,
     asked_groups: HashSet<Uuid>,
@@ -129,7 +157,8 @@ pub struct ReceivedItems {
 }
 
 impl ReceivedItems {
-    pub fn offer(&mut self, im: &InstantMessage, notification: u64) {
+    /// `region`: the agent's region now, the one the offer arrives in.
+    pub fn offer(&mut self, im: &InstantMessage, notification: u64, region: &str) {
         if !self.enabled || im.from_agent_id.is_nil() || (im.offline && im.timestamp != 0 && i64::from(im.timestamp) < self.enabled_since) {
             return;
         }
@@ -140,6 +169,12 @@ impl ReceivedItems {
                 im.from_name.clone()
             } else {
                 String::new()
+            },
+            region: if im.offline { String::new() } else { region.to_owned() },
+            received: if im.offline && im.timestamp != 0 {
+                i64::from(im.timestamp)
+            } else {
+                crate::ui::inventory::view::now()
             },
         };
         if im.dialog == im::TASK_INVENTORY_OFFERED {
@@ -369,7 +404,13 @@ impl ReceivedItems {
             }
         }
         let sender = &pending.sender;
-        let name = if sender.group {
+        // An offline offer, or one that came while the region's name was
+        // unknown, has no region of its own: it keeps its sender's folder.
+        let region = (self.naming.by_region && !sender.region.trim().is_empty()).then(|| sender.region.clone());
+        let by_region = region.is_some();
+        let name = if let Some(region) = region {
+            Some(region)
+        } else if sender.group {
             let name = world
                 .groups
                 .groups
@@ -401,11 +442,12 @@ impl ReceivedItems {
             self.pending.rotate_left(1);
             return out;
         };
-        if !sender.group && !name.contains(' ') {
+        if !by_region && !sender.group && !name.contains(' ') {
             name.push_str(" Resident");
         }
+        let name = folder_name(&name, sender.received, self.naming.date);
         if name.trim().is_empty() || name.chars().any(|c| c.is_control() || matches!(c, '/' | '\\')) {
-            log::warn!("received item filing: invalid sender name");
+            log::warn!("received item filing: invalid folder name");
             self.fallback(&mut out);
             return out;
         }

@@ -87,6 +87,17 @@ pub enum MarkerAnchor {
     Body,
 }
 
+/// What names the folder a new delivery is filed in, under
+/// `#Aurora/Received items` (`world/received_items.rs`).
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub enum ReceivedFolder {
+    /// The sender's legacy name (the scripted object's owner for an object).
+    #[default]
+    Sender,
+    /// The region the agent was in when the offer arrived.
+    Region,
+}
+
 /// Which floating texts get a background (FSHudTextShowBackground: off,
 /// the hovered object's only, all).
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
@@ -1791,6 +1802,12 @@ pub struct Settings {
     /// Experimental filing of new deliveries by the sender's legacy name.
     pub sort_received_items: bool,
     pub received_items_since: i64,
+    /// What names the folder of the filing above: the sender (the default)
+    /// or the region where the offer arrived.
+    pub received_items_folder: ReceivedFolder,
+    /// Ends that folder's name with the day the offer arrived
+    /// (" - 2026-12-06"). Off by default.
+    pub received_items_date: bool,
     /// Preferences › Inventory › Received items: a notification for each
     /// Marketplace delivery (Aurora only, the Legacy Viewer just marks the
     /// inbox new; #752). On by default: nothing else tells about a gift.
@@ -3328,6 +3345,8 @@ impl Default for Settings {
             use_bridge: true,
             sort_received_items: false,
             received_items_since: 0,
+            received_items_folder: ReceivedFolder::Sender,
+            received_items_date: false,
             notify_deliveries: true,
             auto_accept_inventory: false,
             auto_accept_inventory_chat: true,
