@@ -141,6 +141,9 @@ pub struct ReceivedItems {
     pub enabled: bool,
     pub enabled_since: i64,
     pub naming: Naming,
+    /// `AURORA_DEMO_INVENTORY=received-filing-region…`: the naming for the
+    /// run, in place of the settings, which the demo never changes.
+    pub demo_naming: Option<Naming>,
     offers: HashMap<u64, Sender>,
     destinations: HashMap<u64, Uuid>,
     asked_groups: HashSet<Uuid>,

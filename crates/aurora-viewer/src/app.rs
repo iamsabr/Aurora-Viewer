@@ -12651,10 +12651,14 @@ impl App {
         self.world.events_this_frame = 0;
         self.sync_script_debug();
         self.world.received_items.enabled = self.settings.sort_received_items;
-        self.world.received_items.naming = crate::world::received_items::Naming {
-            by_region: self.settings.received_items_folder == crate::settings::ReceivedFolder::Region,
-            date: self.settings.received_items_date,
-        };
+        self.world.received_items.naming = self
+            .world
+            .received_items
+            .demo_naming
+            .unwrap_or(crate::world::received_items::Naming {
+                by_region: self.settings.received_items_folder == crate::settings::ReceivedFolder::Region,
+                date: self.settings.received_items_date,
+            });
         // FSMarkObjects, before the frame's events: the first lines after
         // the login are marked too (AURORA_DEMO_OBJECT_CHAT=…:spoof: on for
         // the run)
@@ -27909,15 +27913,14 @@ impl ApplicationHandler for App {
                     if view.contains("received-filing") || view.starts_with("aurora-received-unread") {
                         self.settings.sort_received_items = true;
                         self.settings.received_items_since = 0;
-                        // folders by region, and the day after the name
+                        // folders by region, and the day after the name, for
+                        // this run only: the demo's settings are shared
                         if view.contains("-region") {
-                            self.settings.received_items_folder = crate::settings::ReceivedFolder::Region;
+                            self.world.received_items.demo_naming = Some(crate::world::received_items::Naming {
+                                by_region: true,
+                                date: view.ends_with("-date"),
+                            });
                         }
-                        self.settings.received_items_date = view.ends_with("-date");
-                        self.world.received_items.naming = crate::world::received_items::Naming {
-                            by_region: view.contains("-region"),
-                            date: view.ends_with("-date"),
-                        };
                         crate::world::received_items::demo(&mut self.world);
                         self.inventory_ui.tab = usize::from(view.contains("received-filing"));
                     }
