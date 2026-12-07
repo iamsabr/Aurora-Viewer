@@ -13824,7 +13824,6 @@ ao-category-jumping = Springen
 ao-category-flight = Fliegen
 ao-category-water = Schwimmen
 received-filing-title = Erhaltene Artikel
-received-filing-enabled = Neue Lieferungen nach Absender sortieren
 received-filing-help = Legen Sie neue Objekte und Ordner unter #Aurora/Received items/<legacy name> ab und überschreiben Sie dabei die üblichen Ziele nach Typ. Bei geskripteten Lieferungen wird der Eigentümer des Objekts verwendet. Offline-Lieferungen werden nach der Anmeldung abgelegt. Leere Absenderordner werden in den Papierkorb verschoben. Vorhandene Objekte bleiben dort, wo sie sind.
 received-delivery-notify = Über Marktplatz-Lieferungen benachrichtigen
 received-delivery-notify-help = Zeigen Sie eine Benachrichtigung für jeden Marktplatz-Kauf oder jedes Geschenk an, das unter „Erhaltene Artikel“ eintrifft, und behalten Sie sie im Benachrichtigungsverlauf.

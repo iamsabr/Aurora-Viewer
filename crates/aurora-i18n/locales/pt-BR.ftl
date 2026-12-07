@@ -13823,7 +13823,6 @@ ao-category-jumping = Salto
 ao-category-flight = Voando
 ao-category-water = Natação
 received-filing-title = Itens recebidos
-received-filing-enabled = Classificar novas entregas por remetente
 received-filing-help = Arquiva novos itens e pastas em #Aurora/Received items/<nome legado>, substituindo os destinos usuais por tipo. As entregas com script usam o proprietário do objeto. As entregas offline são arquivadas após o login. As pastas de remetentes vazias são movidas para a Lixeira. Os itens existentes permanecem onde estão.
 received-delivery-notify = Notificar entregas do Marketplace
 received-delivery-notify-help = Mostra uma notificação para cada compra ou presente do Marketplace que chega em Itens recebidos e a mantém no histórico de notificações.

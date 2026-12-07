@@ -13748,7 +13748,6 @@ ao-category-jumping = Salto
 ao-category-flight = Vuelo
 ao-category-water = Natación
 received-filing-title = Ítems recibidos
-received-filing-enabled = Clasificar las nuevas entregas por remitente
 received-filing-help = Guarda los ítems y carpetas nuevos en #Aurora/Received items/<nombre clásico>, en lugar de los destinos habituales por tipo. Las entregas de scripts usan el propietario del objeto. Las entregas recibidas sin conexión se clasifican al iniciar sesión. Las carpetas de remitentes vacías van a la Papelera. Los ítems existentes se quedan donde están.
 received-delivery-notify = Notificar las entregas del Mercado
 received-delivery-notify-help = Muestra una notificación por cada compra o regalo del Mercado que llegue a Ítems recibidos, y la guarda en el historial de notificaciones.

@@ -155,7 +155,7 @@ pub fn page(cx: &mut Cx) {
             &field!(notify_deliveries),
         );
         let changed = cx.experimental().toggle(
-            tr!("received-filing-enabled"),
+            tr!("received-filing-auto"),
             tr!("received-filing-help"),
             &field!(sort_received_items),
         );

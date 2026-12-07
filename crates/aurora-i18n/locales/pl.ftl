@@ -13998,7 +13998,6 @@ ao-category-jumping = Skoki
 ao-category-flight = Latanie
 ao-category-water = Pływanie
 received-filing-title = Odebrane przedmioty
-received-filing-enabled = Sortuj nowe dostawy według nadawcy
 received-filing-help = Umieszcza nowe przedmioty i foldery w #Aurora/Received items/<legacy name>, zamiast w zwykłych miejscach według typu. Dostawy od skryptów trafiają do folderu właściciela obiektu. Dostawy offline są umieszczane po zalogowaniu. Puste foldery nadawców trafiają do Kosza. Istniejące przedmioty pozostają na miejscu.
 received-delivery-notify = Powiadamiaj o dostawach z Marketplace
 received-delivery-notify-help = Pokazuje powiadomienie o każdym zakupie lub prezencie z Marketplace, który trafia do Odebranych przedmiotów, i zachowuje je w historii powiadomień.

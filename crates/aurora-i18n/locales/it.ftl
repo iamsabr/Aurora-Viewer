@@ -13673,7 +13673,6 @@ ao-category-jumping = Salto
 ao-category-flight = Volo
 ao-category-water = Nuoto
 received-filing-title = Oggetti ricevuti
-received-filing-enabled = Ordina le nuove consegne per mittente
 received-filing-help = Archivia i nuovi oggetti e le nuove cartelle in #Aurora/Received items/<legacy name>, al posto delle consuete destinazioni per tipo. Le consegne tramite script usano il proprietario dell'oggetto. Le consegne ricevute offline vengono archiviate dopo l'accesso. Le cartelle dei mittenti vuote vanno nel Cestino. Gli oggetti esistenti restano dove sono.
 received-delivery-notify = Notifica le consegne del Marketplace
 received-delivery-notify-help = Mostra una notifica per ogni acquisto o regalo del Marketplace che arriva in Oggetti ricevuti e la conserva nella cronologia delle notifiche.

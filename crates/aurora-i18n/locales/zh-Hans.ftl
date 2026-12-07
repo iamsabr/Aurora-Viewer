@@ -13642,7 +13642,6 @@ ao-category-jumping = 跳跃
 ao-category-flight = 飞行
 ao-category-water = 游泳
 received-filing-title = 收到的项目
-received-filing-enabled = 按发送者归类新投递
 received-filing-help = 将新项目与文件夹归入 #Aurora/Received items/<用户名>，覆盖按类型的常规去处。脚本投递使用物件的所有者。离线投递在登录后归类。空的发送者文件夹移入垃圾桶。既有项目保持原位。
 received-delivery-notify = 通知市场投递
 received-delivery-notify-help = 为每个到达“收到的项目”的市场购买或赠礼显示通知，并保留在通知历史中。

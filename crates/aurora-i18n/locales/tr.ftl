@@ -13689,7 +13689,6 @@ ao-category-jumping = Zıplama
 ao-category-flight = Uçuş
 ao-category-water = Yüzme
 received-filing-title = Alınan öğeler
-received-filing-enabled = Yeni teslimatları göndericiye göre sırala
 received-filing-help = Yeni öğeleri ve klasörleri, türe göre olağan hedefler yerine #Aurora/Received items/<legacy name> içine yerleştirir. Komut dosyalı teslimatlarda nesnenin sahibi kullanılır. Çevrimdışı teslimatlar oturum açıldıktan sonra yerleştirilir. Boş gönderen klasörleri Çöp'e taşınır. Mevcut öğeler oldukları yerde kalır.
 received-delivery-notify = Pazaryeri teslimatlarını bildir
 received-delivery-notify-help = Received items klasörüne gelen her Pazaryeri satın alımı veya hediyesi için bir bildirim gösterir ve bunu bildirim geçmişinde saklar.

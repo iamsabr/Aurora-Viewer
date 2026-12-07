@@ -15234,12 +15234,12 @@ ao-category-water = Nage
 
 # Experimental received inventory filing.
 received-filing-title = Éléments reçus
-received-filing-enabled = Classer les nouveaux envois par expéditeur
+received-filing-auto = Classer automatiquement les nouveaux envois
 received-filing-help = Range les nouveaux éléments et dossiers dans #Aurora/Received items/<legacy name>, en remplaçant les destinations habituelles par type. Les envois par un objet utilisent le nom de son propriétaire. Les envois hors ligne sont rangés à la connexion. Les dossiers d’expéditeurs vides vont à la corbeille. Les éléments existants restent à leur place.
 received-filing-folder = Nommer les dossiers par
 received-filing-folder-help = Le dossier où va chaque nouvel envoi. Région : la région où vous étiez quand l’offre est arrivée. Les envois hors ligne gardent le dossier de leur expéditeur.
 received-filing-folder-sender = Expéditeur
-received-filing-folder-region = Région de réception
+received-filing-folder-region = Région
 received-filing-date = Ajouter la date au nom des dossiers
 received-filing-date-help = Termine le nom du dossier par le jour d’arrivée de l’envoi, par exemple « Région exemple - 2026-12-06 ».
 received-delivery-notify = Signaler les livraisons Marketplace

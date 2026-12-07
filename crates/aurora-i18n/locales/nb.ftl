@@ -13674,7 +13674,6 @@ ao-category-jumping = Hopping
 ao-category-flight = Flyging
 ao-category-water = Svømming
 received-filing-title = Mottatte gjenstander
-received-filing-enabled = Sorter nye leveranser etter avsender
 received-filing-help = Arkiver nye gjenstander og mapper i #Aurora/Received items/<legacy-navn>, i stedet for de vanlige plasseringene etter type. Skriptede leveranser bruker objektets eier. Leveranser mens du var frakoblet, arkiveres etter pålogging. Tomme avsendermapper flyttes til papirkurven. Eksisterende gjenstander blir liggende der de er.
 received-delivery-notify = Varsle om Marketplace-leveranser
 received-delivery-notify-help = Vis et varsel for hvert Marketplace-kjøp eller hver gave som kommer i Mottatte gjenstander, og behold det i varselloggen.

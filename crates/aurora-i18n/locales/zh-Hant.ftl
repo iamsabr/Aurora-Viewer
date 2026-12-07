@@ -13658,7 +13658,6 @@ ao-category-jumping = 跳躍
 ao-category-flight = 飛行
 ao-category-water = 游泳
 received-filing-title = 收到的項目
-received-filing-enabled = 按傳送者歸類新投遞
 received-filing-help = 將新項目與資料夾歸入 #Aurora/Received items/<使用者名稱>，覆蓋按類型的一般去處。指令碼投遞使用物件的所有者。離線投遞在登入後歸類。空的傳送者資料夾移入垃圾桶。既有項目保持原位。
 received-delivery-notify = 通知市場投遞
 received-delivery-notify-help = 為每個到達“收到的項目”的市場購買或贈禮顯示通知，並保留在通知歷史中。
