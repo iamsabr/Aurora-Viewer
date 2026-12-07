@@ -583,6 +583,7 @@ fn received_filing_by_region_keeps_the_sender_folder_without_a_region() {
     item(&mut w, 6);
     let mut offline = offer(false, 6);
     offline.offline = true;
+    offline.timestamp = (crate::ui::inventory::view::now() - 3600) as u32;
     let notification = deliver(&mut w, offline);
     w.respond_notification(notification, super::super::notifications::Response::Accept);
     run(&mut w);
@@ -638,9 +639,9 @@ fn received_filing_dates_an_offline_delivery_by_its_message_time() {
 
 #[test]
 fn received_filing_by_region_files_a_just_sent_offline_flagged_delivery_in_the_region() {
-    // a networked vendor's server in another region: the grid flags the
-    // offer offline, but it was sent seconds ago, while the agent was here
-    for task in [false, true] {
+    // a vendor's delivery: the grid flags it offline, with no time (as seen
+    // on the grid) or a time seconds ago, while the agent is here
+    for (task, sent) in [(false, 0), (true, 0), (false, 1), (true, 1)] {
         let mut w = world();
         w.received_items.naming = Naming {
             by_region: true,
@@ -652,7 +653,7 @@ fn received_filing_by_region_files_a_just_sent_offline_flagged_delivery_in_the_r
         }
         let mut vendor = offer(task, 6);
         vendor.offline = true;
-        vendor.timestamp = crate::ui::inventory::view::now() as u32;
+        vendor.timestamp = if sent == 0 { 0 } else { crate::ui::inventory::view::now() as u32 };
         let notification = deliver(&mut w, vendor);
         w.respond_notification(notification, super::super::notifications::Response::Accept);
         let accepted = run(&mut w);
@@ -674,7 +675,7 @@ fn received_filing_tells_a_stored_offer_from_a_just_sent_one() {
     let mut im = offer(false, 6);
     assert!(!stored(&im, now), "an online offer");
     im.offline = true;
-    assert!(stored(&im, now), "offline with no time: read at login");
+    assert!(!stored(&im, now), "offline with no time: a live delivery");
     im.timestamp = (now - 30) as u32;
     assert!(!stored(&im, now), "offline-flagged, sent seconds ago");
     im.timestamp = (now - STORED_AGE - 1) as u32;

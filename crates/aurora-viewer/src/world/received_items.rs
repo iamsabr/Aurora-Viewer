@@ -29,16 +29,17 @@ use uuid::Uuid;
 pub const FOLDER: &str = "Received items";
 const LIMIT: usize = 256;
 const TIMEOUT: Duration = Duration::from_secs(120);
-/// An offer flagged offline is a stored one, read at login, only when it was
-/// sent this long ago. The grid also flags offline what a scripted object in
-/// another region gives while the agent is online (a networked vendor's
-/// delivery): sent seconds ago, it arrives where the agent is.
+/// An offer flagged offline is a stored one, read at login, only when it
+/// carries the time it was stored and that time is this old. The grid also
+/// flags offline what a vendor's scripted object gives while the agent is
+/// online, with no time (seen on the grid, 2026-12-06): it arrives where the
+/// agent is.
 const STORED_AGE: i64 = 600;
 
 /// The offer was stored while the agent was away and is read at login: it
-/// has no region of its own. One with no time is taken as stored.
+/// has no region of its own.
 fn stored(im: &InstantMessage, now: i64) -> bool {
-    im.offline && (im.timestamp == 0 || now - i64::from(im.timestamp) > STORED_AGE)
+    im.offline && im.timestamp != 0 && now - i64::from(im.timestamp) > STORED_AGE
 }
 
 /// Exact receipt information protects new offers during the first unread baseline.
@@ -195,11 +196,7 @@ impl ReceivedItems {
                 String::new()
             },
             region: if stored { String::new() } else { region.to_owned() },
-            received: if stored && im.timestamp != 0 {
-                i64::from(im.timestamp)
-            } else {
-                now
-            },
+            received: if stored { i64::from(im.timestamp) } else { now },
         };
         if im.dialog == im::TASK_INVENTORY_OFFERED {
             if self.offers.len() < LIMIT {
