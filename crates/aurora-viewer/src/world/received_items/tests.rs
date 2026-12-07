@@ -635,3 +635,48 @@ fn received_filing_dates_an_offline_delivery_by_its_message_time() {
     run(&mut w);
     assert_eq!(filed_in(&w), format!("Test Resident - {}", day(sent)));
 }
+
+#[test]
+fn received_filing_by_region_files_a_just_sent_offline_flagged_delivery_in_the_region() {
+    // a networked vendor's server in another region: the grid flags the
+    // offer offline, but it was sent seconds ago, while the agent was here
+    for task in [false, true] {
+        let mut w = world();
+        w.received_items.naming = Naming {
+            by_region: true,
+            date: false,
+        };
+        in_region(&mut w, 1000 << 40 | 1000 << 8, "Home Region");
+        if !task {
+            item(&mut w, 6);
+        }
+        let mut vendor = offer(task, 6);
+        vendor.offline = true;
+        vendor.timestamp = crate::ui::inventory::view::now() as u32;
+        let notification = deliver(&mut w, vendor);
+        w.respond_notification(notification, super::super::notifications::Response::Accept);
+        let accepted = run(&mut w);
+        let region = child(&w.inventory, root(&w.inventory).unwrap(), "Home Region").expect("region folder, task {task}");
+        if task {
+            assert!(accepted.iter().any(|c| matches!(
+                c,
+                NetCommand::SendImDialog { dialog: im::TASK_INVENTORY_ACCEPTED, bucket, .. } if bucket == region.as_bytes()
+            )));
+        } else {
+            assert_eq!(filed_in(&w), "Home Region");
+        }
+    }
+}
+
+#[test]
+fn received_filing_tells_a_stored_offer_from_a_just_sent_one() {
+    let now = 1_796_554_800;
+    let mut im = offer(false, 6);
+    assert!(!stored(&im, now), "an online offer");
+    im.offline = true;
+    assert!(stored(&im, now), "offline with no time: read at login");
+    im.timestamp = (now - 30) as u32;
+    assert!(!stored(&im, now), "offline-flagged, sent seconds ago");
+    im.timestamp = (now - STORED_AGE - 1) as u32;
+    assert!(stored(&im, now), "sent before the login");
+}

@@ -29,6 +29,17 @@ use uuid::Uuid;
 pub const FOLDER: &str = "Received items";
 const LIMIT: usize = 256;
 const TIMEOUT: Duration = Duration::from_secs(120);
+/// An offer flagged offline is a stored one, read at login, only when it was
+/// sent this long ago. The grid also flags offline what a scripted object in
+/// another region gives while the agent is online (a networked vendor's
+/// delivery): sent seconds ago, it arrives where the agent is.
+const STORED_AGE: i64 = 600;
+
+/// The offer was stored while the agent was away and is read at login: it
+/// has no region of its own. One with no time is taken as stored.
+fn stored(im: &InstantMessage, now: i64) -> bool {
+    im.offline && (im.timestamp == 0 || now - i64::from(im.timestamp) > STORED_AGE)
+}
 
 /// Exact receipt information protects new offers during the first unread baseline.
 pub(crate) enum Receipt {
@@ -87,10 +98,10 @@ struct Sender {
     group: bool,
     /// Only direct avatar offers carry a legacy avatar name in their header.
     legacy: String,
-    /// The agent's region when the offer arrived; empty for an offline
-    /// offer, which arrives at login wherever the agent logs in.
+    /// The agent's region when the offer arrived; empty for a stored offer,
+    /// which arrives at login wherever the agent logs in (`stored`).
     region: String,
-    /// When the offer arrived (Unix time): the message's time for an offline
+    /// When the offer arrived (Unix time): the message's time for a stored
     /// offer, so a backlog read the next morning keeps its own day.
     received: i64,
 }
@@ -165,6 +176,16 @@ impl ReceivedItems {
         if !self.enabled || im.from_agent_id.is_nil() || (im.offline && im.timestamp != 0 && i64::from(im.timestamp) < self.enabled_since) {
             return;
         }
+        let now = crate::ui::inventory::view::now();
+        let stored = stored(im, now);
+        // no names nor ids: what decided the folder
+        log::info!(
+            "received item filing: offer (dialog {}, offline {}, sent {} s ago, stored {stored}, region known {})",
+            im.dialog,
+            im.offline,
+            if im.timestamp == 0 { -1 } else { now - i64::from(im.timestamp) },
+            !region.trim().is_empty()
+        );
         let sender = Sender {
             id: im.from_agent_id,
             group: im.from_group,
@@ -173,11 +194,11 @@ impl ReceivedItems {
             } else {
                 String::new()
             },
-            region: if im.offline { String::new() } else { region.to_owned() },
-            received: if im.offline && im.timestamp != 0 {
+            region: if stored { String::new() } else { region.to_owned() },
+            received: if stored && im.timestamp != 0 {
                 i64::from(im.timestamp)
             } else {
-                crate::ui::inventory::view::now()
+                now
             },
         };
         if im.dialog == im::TASK_INVENTORY_OFFERED {
@@ -407,7 +428,7 @@ impl ReceivedItems {
             }
         }
         let sender = &pending.sender;
-        // An offline offer, or one that came while the region's name was
+        // A stored offer, or one that came while the region's name was
         // unknown, has no region of its own: it keeps its sender's folder.
         let region = (self.naming.by_region && !sender.region.trim().is_empty()).then(|| sender.region.clone());
         let by_region = region.is_some();
