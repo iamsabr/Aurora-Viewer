@@ -20,6 +20,10 @@
 //   [Second Life viewer] newview/llviewerwindow.cpp, newview/llviewerwindow.h
 //     Copyright (C) 2010, Linden Research, Inc.
 //     originally LGPL 2.1 only
+//   llui/llfloater.cpp, Catznip's version (the floater collapse)
+//     Copyright (C) 2010, Linden Research, Inc.
+//     Copyright (C) 2010-2016, Kitty Barnett
+//     originally LGPL 2.1 only
 // Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
 // Project, Inc. Translated to Rust and modified by the Aurora Viewer
 // contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
@@ -417,8 +421,16 @@ fn moved_controls_open_popups_towards_available_space() {
 /// title font; a narrower window keeps its own width.
 const MINIMIZED_W: f32 = 200.0;
 
-fn minimized_width(expanded: f32) -> f32 {
-    expanded.min(MINIMIZED_W)
+/// The width of a minimized floater open at `expanded` wide. `keep`
+/// (`Settings::windows_collapse_keep_width`, off by default): it keeps its
+/// open width, title and buttons in full, as Catznip's floater collapse
+/// (`LLFloater::setMinimized` with `mCollapseOnMinimize`,
+/// llui/llfloater.cpp, `[SL:KB] - Patch: UI-FloaterCollapse`). Catznip adds
+/// a Collapse button beside Minimize for it; Aurora's Minimize already
+/// stays in place and restores downward like that Collapse, so only the
+/// width differs and no second button is added.
+fn minimized_width(expanded: f32, keep: bool) -> f32 {
+    if keep { expanded } else { expanded.min(MINIMIZED_W) }
 }
 
 /// The position to give window `id` this frame: `asked` (by the layout, a
@@ -1552,7 +1564,7 @@ impl<'a> Floater<'a> {
             w = w.auto_sized().min_width(width).max_width(width);
         } else if minimized {
             w = w.fixed_size(Vec2::new(
-                crate::fork::minimized_width(expanded.x, minimized_width(expanded.x)),
+                minimized_width(expanded.x, crate::ui::layout::window_collapse_keep_width(ctx)),
                 if self.framed_header.is_some() { 40.0 } else { 38.0 },
             ));
         } else if let Some(size) = opening

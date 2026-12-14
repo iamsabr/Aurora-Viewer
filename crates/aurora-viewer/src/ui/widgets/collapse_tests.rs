@@ -463,8 +463,30 @@ fn a_floater_closed_minimized_opens_again_expanded() {
 /// a window narrower than it keeps its own width.
 #[test]
 fn a_minimized_floater_is_a_short_bar() {
-    assert_eq!(minimized_width(440.0), MINIMIZED_W);
-    assert_eq!(minimized_width(150.0), 150.0);
+    assert_eq!(minimized_width(440.0, false), MINIMIZED_W);
+    assert_eq!(minimized_width(150.0, false), 150.0);
+}
+
+/// "Keep full width when collapsed" (Catznip's floater collapse): the bar
+/// keeps the open width, narrow or wide.
+#[test]
+fn a_collapsed_floater_can_keep_its_width() {
+    assert_eq!(minimized_width(440.0, true), 440.0);
+    assert_eq!(minimized_width(150.0, true), 150.0);
+    for fixed in [false, true] {
+        let mut f = Fixture::new(fixed);
+        crate::ui::layout::set_window_collapse_keep_width(&f.ctx, true);
+        let expanded = f.show(vec![]);
+        let collapsed = f.double_click(f.title());
+        assert!(collapsed.height() < 40.0, "{collapsed:?}");
+        assert!((collapsed.width() - expanded.width()).abs() < 1.0, "{expanded:?} -> {collapsed:?}");
+        for _ in 0..40 {
+            f.show(vec![]);
+        }
+        let restored = f.double_click(f.title());
+        assert!((restored.size() - expanded.size()).length() < 1.0, "{expanded:?} -> {restored:?}");
+        assert!((restored.min - collapsed.min).length() < 1.0, "{collapsed:?} -> {restored:?}");
+    }
 }
 
 #[test]

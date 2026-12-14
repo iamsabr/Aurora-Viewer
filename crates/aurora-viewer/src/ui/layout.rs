@@ -445,6 +445,23 @@ pub(crate) fn window_tear_off(ctx: &egui::Context) -> bool {
     ctx.data(|d| d.get_temp::<bool>(tear_off_id())).unwrap_or(false)
 }
 
+fn collapse_keep_width_id() -> Id {
+    Id::unique("layout_window_collapse_keep_width")
+}
+
+/// Whether a collapsed (minimized) window keeps its open width, this frame
+/// (`Settings::windows_collapse_keep_width`).
+pub(crate) fn set_window_collapse_keep_width(ctx: &egui::Context, on: bool) {
+    ctx.data_mut(|d| d.insert_temp(collapse_keep_width_id(), on));
+}
+
+/// Whether a collapsed window keeps its width
+/// (`set_window_collapse_keep_width`). A context without the setting gives
+/// the short bar.
+pub(crate) fn window_collapse_keep_width(ctx: &egui::Context) -> bool {
+    ctx.data(|d| d.get_temp::<bool>(collapse_keep_width_id())).unwrap_or(false)
+}
+
 fn window_dragged_id() -> Id {
     Id::unique("layout_window_dragged")
 }

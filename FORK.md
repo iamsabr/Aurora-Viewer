@@ -7,11 +7,13 @@ pull requests, issues or crash reports.
 
 ## What the fork adds
 
-- **Minimized windows keep their width** (from Catznip's floater collapse): a
-  minimized window rolls up to its title bar in place at its full width, title
-  and buttons in full, instead of a short 200-pixel bar. Minimizing and
-  restoring otherwise work as before; there is no extra Collapse button
-  (`fork::minimized_width`).
+- **Collapsed windows can keep their width** (from Catznip's floater collapse):
+  Preferences › Layout › Window title bars, behind the cog of "Collapse, or
+  compact view", "Keep full width when collapsed" (off by default). On, a
+  collapsed window rolls up to its title bar at its full width, title and
+  buttons in full; off, it shrinks to the short bar. Minimizing and restoring
+  work the same either way, with no extra Collapse button
+  (`ui/widgets.rs`, `minimized_width`).
 
 ## What a fork build does differently
 

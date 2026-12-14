@@ -392,6 +392,18 @@ fn title_bars(cx: &mut Cx) {
                     changed
                 },
             );
+            // how a window collapses, behind the cog of its button: never
+            // greyed, the title bar's double click and right-click menu
+            // collapse a window whose button is hidden
+            if key == tb::COLLAPSE {
+                cx.subs(false, |cx| {
+                    cx.toggle(
+                        tr!("ui-options-title-bars-collapse-keep-width"),
+                        tr!("ui-options-title-bars-collapse-keep-width-help"),
+                        &field!(windows_collapse_keep_width),
+                    );
+                });
+            }
         }
         // the kinds of window with a choice of their own (of a button that
         // can be hidden: an earlier test build's keys are kept, not listed)

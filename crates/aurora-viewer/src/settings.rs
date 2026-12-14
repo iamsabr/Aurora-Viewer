@@ -1100,6 +1100,13 @@ pub struct Settings {
     /// once (settings version 54), a choice made since stays. The title
     /// bar's button sends a window outside either way.
     pub windows_tear_off: bool,
+    /// A collapsed (minimized) window keeps its open width, title and
+    /// buttons in full, as Catznip's floater collapse (`UI-FloaterCollapse`);
+    /// off, it shrinks to the short bar (`ui::widgets::MINIMIZED_W`, like
+    /// Firestorm's UIMinimizedWidth). Preferences › Layout › Window title
+    /// bars, behind the cog of "Collapse, or compact view". Off by default
+    /// and for older settings files.
+    pub windows_collapse_keep_width: bool,
     /// Performance opens with the session (Preferences › General, off):
     /// the user's choice only, not the window's state at exit. Off, the
     /// frame rate of the bars opens it.
@@ -3100,6 +3107,7 @@ impl Default for Settings {
             windows_stop_bottom: false,
             title_buttons: Default::default(),
             windows_tear_off: false,
+            windows_collapse_keep_width: false,
             // First launch (no settings file): the radar (People on its
             // first tab, top left), the mini-map (top right) and
             // Conversations (bottom right) are open, as asked by the human;
@@ -7377,6 +7385,17 @@ mod tests {
         let json = serde_json::to_string(&chosen).expect("save settings");
         let reloaded = serde_json::from_str::<Settings>(&json).expect("reload settings").sanitized();
         assert!(reloaded.windows_tear_off, "a choice made since stays after a save and reload");
+    }
+
+    /// A collapsed window keeps the short bar unless the user turns the
+    /// full width on, in a file written before the switch too.
+    #[test]
+    fn collapsed_windows_keep_the_short_bar_by_default() {
+        let read = |file: serde_json::Value| serde_json::from_value::<Settings>(file).expect("read settings").sanitized();
+        assert!(!Settings::default().windows_collapse_keep_width);
+        assert!(!read(serde_json::json!({ "settings_version": 49 })).windows_collapse_keep_width);
+        let on = serde_json::json!({ "settings_version": 49, "windows_collapse_keep_width": true });
+        assert!(read(on).windows_collapse_keep_width);
     }
 
     /// "Hide the chat bar when not in use" became the "Chat bar" choice

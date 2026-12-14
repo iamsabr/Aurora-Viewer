@@ -8304,6 +8304,7 @@ before (`amis`, `groupes`, `repere`, `historique`…) are still accepted.
 | `AURORA_DEMO_WINDOWS=<mode>` | Collapse, move and restore of the inventory title bar |
 | `AURORA_DEMO_WINDOW_EDGES=<l\|r\|b…>` | Screen edges the windows may cross for the run |
 | `AURORA_DEMO_WINDOW_TEAR_OFF=1\|0` | A title bar dragged past the viewer's edge sends its window outside (`1`) or slides it off the screen (`0`), for the run |
+| `AURORA_DEMO_COLLAPSE_KEEP_WIDTH=1\|0` | A collapsed window keeps its open width (`1`) or shrinks to the short bar (`0`), for the run |
 | `AURORA_DEMO_MINIMIZED=<mode>` | Minimized Conversations: short bar, unread outline, expanded by its toolbar button |
 | `AURORA_DEMO_SNAP=<mode>` | Window snapping: Alt attachment, free move, detachment, grouped move, resize |
 | `AURORA_DEMO_RESIZE=<mode>[,<window>]` | Resize marks of a window: corner or edge hovered, corner or edge dragged or swept in and out |
@@ -9718,6 +9719,12 @@ Viewer's upload window.
   of its own outside the viewer's. `0` (the setting's default): the window
   slides off the screen and stays inside, as in Firestorm. Unset, the
   setting decides.
+- **`AURORA_DEMO_COLLAPSE_KEEP_WIDTH=1|0`**: as Preferences › Layout ›
+  Window title bars, "Keep full width when collapsed" (behind the cog of
+  "Collapse, or compact view"), for the run, not saved. `1`: a collapsed
+  window keeps its open width, title and buttons in full. `0`: it shrinks
+  to the 200-point bar. Unset, the setting decides. With
+  `AURORA_DEMO_MINIMIZED=1`, Conversations' bar shows it.
 - **`AURORA_DEMO_MINIMIZED=1|expand`**: double-clicks the real title bar of
   Conversations at frames 600–605; the window becomes a bar 200 points wide
   at most, outlined in the accent while messages are unread (the demo group
