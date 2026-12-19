@@ -293,6 +293,7 @@ fn action_key(action: &CtxAction) -> String {
         CtxAction::TakeOffClothing(..) => "TakeOffClothing",
         CtxAction::DetachAt(..) => "DetachAt",
         CtxAction::DetachAll => "DetachAll",
+        CtxAction::DetachFolder(..) => "DetachFolder",
         CtxAction::ResetHudScale(..) => "ResetHudScale",
         CtxAction::ForgetHudScale(..) => "ForgetHudScale",
         CtxAction::SetHudMoveLock(..) => "SetHudMoveLock",

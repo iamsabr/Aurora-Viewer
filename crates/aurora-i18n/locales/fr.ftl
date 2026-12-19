@@ -8123,6 +8123,7 @@ app-section-settings-reset = Les réglages de { $section } ont été réinitiali
 ui-options-all-interface-sounds-clicks-windows-conversations-l-teleportation-menus = Tous les sons de l'interface : clics, fenêtres, conversations, L$, téléportation, menus, alertes… (réglage par son plus bas)
 ui-inventory-dialogs-all-items-in-trash-will-be-permanently-deleted = Tous les éléments de la corbeille seront supprimés définitivement.
 ui-context-detach-all = Tout détacher
+ui-context-detach-folder = Détacher le dossier
 ui-notifications-clear-all = Tout effacer
 ui-bars-ignore-all-and-exit-automatically = Tout ignorer et quitter automatiquement
 common-everyone = Tout le monde

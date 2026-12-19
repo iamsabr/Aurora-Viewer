@@ -23,6 +23,16 @@
 //   newview/skins/default/xui/en/menu_attachment_self.xml
 //     Copyright (C) Linden Research, Inc. and The Phoenix Firestorm Project, Inc.
 //     originally the sources' LICENSE (LGPL 2.1)
+//   [Catznip] newview/llappearancemgr.cpp (Detach Folder)
+//     Copyright (C) 2010, Linden Research, Inc.
+//     originally LGPL 2.1 only
+//   [Catznip] newview/llviewermenu.cpp (handle_item_detach_folder)
+//     Copyright (C) 2014, Linden Research, Inc.
+//     Copyright (C) 2020, Kitty Barnett
+//     originally LGPL 2.1 only
+//   [Catznip] newview/skins/default/xui/en/menu_attachment_self.xml
+//     no copyright line in its header: the Catznip authors
+//     no licence in its header: originally the sources' LICENSE (LGPL 2.1)
 // Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
 // Project, Inc. Translated to Rust and modified by the Aurora Viewer
 // contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
@@ -526,6 +536,12 @@ impl App {
             .is_some_and(|root| crate::ui::context::owns_rezzed(root.owner_id, w.agent_id));
         f.inventory_hidden = w.rlva.has("showinv");
         f.attachment_item = w.objects.get(root).and_then(|o| o.attachment_item_id());
+        // enable_item_detach_folder (Catznip): two or more worn items in the
+        // object's ordinary folder
+        f.detach_folder = f
+            .attachment_item
+            .and_then(|item| w.detach_folder_items(item))
+            .is_some_and(|items| items.len() >= 2);
         f.blocked = w.object_block_entry(&o.full_id).is_some();
         f.name = props.map(|p| p.name.clone()).unwrap_or_default();
         if let Some(root) = w.hud_root(idx).and_then(|i| w.objects.get(i)) {
@@ -890,6 +906,23 @@ impl App {
                 {
                     self.release_object_hold();
                     self.apply_appearance_action(crate::world::appearance::Action::Remove(item));
+                }
+            }
+            CtxAction::DetachFolder(key) => {
+                // handle_item_detach_folder (Catznip): every worn item of the
+                // object's folder, through the same plan as Detach
+                if let Some(idx) = self.world.objects.index_of(&key)
+                    && ui::context::wearer(&self.world, idx) == Some(self.world.agent_id)
+                    && let Some(item) = self
+                        .world
+                        .objects
+                        .get(linkset_root(&self.world, idx))
+                        .and_then(|o| o.attachment_item_id())
+                    && let Some(items) = self.world.detach_folder_items(item)
+                    && !items.is_empty()
+                {
+                    self.release_object_hold();
+                    self.apply_appearance_action(crate::world::appearance::Action::RemoveItems(items));
                 }
             }
             CtxAction::DetachDelete(key) => {

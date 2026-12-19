@@ -8112,6 +8112,7 @@ app-section-settings-reset = The settings of { $section } have been reset.
 ui-options-all-interface-sounds-clicks-windows-conversations-l-teleportation-menus = All interface sounds: clicks, windows, conversations, L$, teleportation, menus, alerts… (individual settings below)
 ui-inventory-dialogs-all-items-in-trash-will-be-permanently-deleted = All items in Trash will be permanently deleted.
 ui-context-detach-all = Detach all
+ui-context-detach-folder = Detach folder
 ui-notifications-clear-all = Clear all
 ui-bars-ignore-all-and-exit-automatically = Ignore all and exit automatically
 common-everyone = Everyone

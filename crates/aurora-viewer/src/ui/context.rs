@@ -67,6 +67,16 @@
 //   [Firestorm] newview/skins/default/xui/en/notifications.xml
 //     no copyright line in its header: the sources' authors
 //     no licence in its header: originally the sources' LICENSE (LGPL 2.1)
+//   [Catznip] newview/llappearancemgr.cpp (Detach Folder)
+//     Copyright (C) 2010, Linden Research, Inc.
+//     originally LGPL 2.1 only
+//   [Catznip] newview/llviewermenu.cpp (handle_item_detach_folder)
+//     Copyright (C) 2014, Linden Research, Inc.
+//     Copyright (C) 2020, Kitty Barnett
+//     originally LGPL 2.1 only
+//   [Catznip] newview/skins/default/xui/en/menu_attachment_self.xml
+//     no copyright line in its header: the Catznip authors
+//     no licence in its header: originally the sources' LICENSE (LGPL 2.1)
 // Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
 // Project, Inc. Translated to Rust and modified by the Aurora Viewer
 // contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
@@ -209,6 +219,9 @@ pub struct ObjectFacts {
     pub attachment_item: Option<Uuid>,
     /// enable_detach: our attachment, not held by an RLVa remove lock.
     pub detach: bool,
+    /// Detach Folder (Catznip, enable_item_detach_folder): the worn object's
+    /// ordinary folder holds two or more worn items RLVa lets come off.
+    pub detach_folder: bool,
     /// The prim the menu is about (nil in the menus of avatars and land).
     pub id: Uuid,
     /// enable_object_touch: the prim or its parent handles touches.
@@ -437,6 +450,8 @@ pub enum CtxAction {
     TakeOffClothing(u8),
     DetachAt(u8),
     DetachAll,
+    /// Detach Folder on a worn object: its folder's worn items come off.
+    DetachFolder(ObjKey),
     ResetHudScale(ObjKey),
     ForgetHudScale(ObjKey),
     SetHudMoveLock(ObjKey, bool),

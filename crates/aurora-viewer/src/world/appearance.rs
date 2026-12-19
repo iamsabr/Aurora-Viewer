@@ -17,6 +17,16 @@
 //   newview/rlvhelper.cpp
 //     Copyright (c) 2009-2020, Kitty Barnett
 //     originally LGPL 2.1
+//   [Catznip] newview/llappearancemgr.cpp (Detach Folder)
+//     Copyright (C) 2010, Linden Research, Inc.
+//     originally LGPL 2.1 only
+//   [Catznip] newview/llviewermenu.cpp (handle_item_detach_folder)
+//     Copyright (C) 2014, Linden Research, Inc.
+//     Copyright (C) 2020, Kitty Barnett
+//     originally LGPL 2.1 only
+//   [Catznip] newview/skins/default/xui/en/menu_attachment_self.xml
+//     no copyright line in its header: the Catznip authors
+//     no licence in its header: originally the sources' LICENSE (LGPL 2.1)
 // Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
 // Project, Inc. Translated to Rust and modified by the Aurora Viewer
 // contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
@@ -258,6 +268,52 @@ pub fn worn_clothing(inv: &Inventory) -> Vec<(Uuid, u8)> {
     items.sort_unstable();
     items.dedup();
     items
+}
+
+/// The folder a worn item was worn from: the parent of its original, so a
+/// link to it in another folder names the folder of the item itself.
+pub fn detach_folder_of(inv: &Inventory, item: Uuid) -> Option<Uuid> {
+    let id = super::inventory::actions::original(inv, item).unwrap_or(item);
+    inv.items.get(&id).map(|it| it.parent)
+}
+
+/// Detach Folder: the worn items of an ordinary folder and of its subfolders,
+/// those `allowed` by RLVa. Port of LLAppearanceMgr::getCanRemoveFolderFromAvatar
+/// and get_removable_items (indra/newview/llappearancemgr.cpp, the [SL:KB]
+/// Appearance-Wearing patch of Catznip): only a folder with no system type
+/// (LLFolderType::FT_NONE, here `type_default == -1`) qualifies. `worn` holds the
+/// worn attachments and clothing, so a body part is never in it.
+pub fn worn_in_ordinary_folder(inv: &Inventory, folder: Uuid, worn: &HashSet<Uuid>, allowed: impl Fn(Uuid) -> bool) -> Option<Vec<Uuid>> {
+    if inv.folders.get(&folder)?.info.type_default != -1 {
+        return None;
+    }
+    let mut found = Vec::new();
+    let mut stack = vec![folder];
+    while let Some(id) = stack.pop() {
+        let Some(sub) = inv.folders.get(&id) else { continue };
+        found.extend(
+            sub.items
+                .iter()
+                .copied()
+                .filter(|item| worn.contains(item) && is_removable_worn(inv, *item) && allowed(*item)),
+        );
+        stack.extend(sub.children.iter().copied());
+    }
+    found.sort_unstable();
+    found.dedup();
+    Some(found)
+}
+
+/// Clothing from a layer (4..=16, as `worn_clothing`) or an attachment, by
+/// its original when `item` is a link; a body part (asset type 13) never
+/// qualifies.
+fn is_removable_worn(inv: &Inventory, item: Uuid) -> bool {
+    let original = super::inventory::actions::original(inv, item).unwrap_or(item);
+    inv.items.get(&original).is_some_and(|it| match it.asset_type {
+        5 => (4..=16).contains(&(it.flags & 0xff)),
+        6 => true,
+        _ => false,
+    })
 }
 
 pub fn base(inv: &Inventory) -> Option<Uuid> {
@@ -2823,6 +2879,45 @@ mod tests {
 
     fn folder_items(inv: &Inventory, id: Uuid) -> Vec<Uuid> {
         inv.folders[&id].items.clone()
+    }
+
+    /// Detach Folder (Catznip): the worn items of an ordinary folder and its
+    /// subfolders, RLVa-allowed; a system folder never qualifies, and a link
+    /// names the folder of its original.
+    #[test]
+    fn detach_folder_takes_the_worn_items_of_an_ordinary_folder() {
+        let mut inv = fixture();
+        let (jacket, spare, skin, hair) = (715, 722, 711, 717);
+        let root = inv.root;
+        let demo = plain_folder(&mut inv, 1200, root, &[jacket, spare, skin]);
+        let sub = plain_folder(&mut inv, 1201, demo, &[]);
+        let link = Uuid::from_u128(1202);
+        let mut hair_link = inv.items[&Uuid::from_u128(hair)].clone();
+        hair_link.id = link;
+        hair_link.parent = sub;
+        hair_link.asset_type = 24;
+        hair_link.asset_id = Uuid::from_u128(hair);
+        inv.items.insert(link, hair_link);
+        inv.folders.get_mut(&sub).expect("subfolder").items.push(link);
+        // worn: the jacket, the hair through its link, and a body part
+        let worn: HashSet<Uuid> = [jacket, skin].into_iter().map(Uuid::from_u128).chain([link]).collect();
+        let items = worn_in_ordinary_folder(&inv, demo, &worn, |_| true).expect("an ordinary folder");
+        assert_eq!(
+            items,
+            vec![Uuid::from_u128(jacket), link],
+            "worn clothing and the linked attachment, no spare, no body part"
+        );
+        // RLVa keeps the link: only the jacket comes off
+        let kept = worn_in_ordinary_folder(&inv, demo, &worn, |item| item != link).expect("an ordinary folder");
+        assert_eq!(kept, vec![Uuid::from_u128(jacket)]);
+        // a link names the folder of its original, not the folder holding it
+        assert_eq!(
+            detach_folder_of(&inv, link),
+            inv.items.get(&Uuid::from_u128(hair)).map(|it| it.parent)
+        );
+        // a system folder (an outfit) never qualifies
+        inv.folders.get_mut(&demo).expect("demo folder").info.type_default = 47;
+        assert_eq!(worn_in_ordinary_folder(&inv, demo, &worn, |_| true), None);
     }
 
     /// Issue #1849: "Remove from current outfit" on an ordinary folder (a

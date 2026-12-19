@@ -127,6 +127,16 @@
 //     originally LGPL 2.1 only
 //     with changes by Ansariel Hiller (FIRE-3605, display name notices
 //     optional)
+//   [Catznip] newview/llappearancemgr.cpp (Detach Folder)
+//     Copyright (C) 2010, Linden Research, Inc.
+//     originally LGPL 2.1 only
+//   [Catznip] newview/llviewermenu.cpp (handle_item_detach_folder)
+//     Copyright (C) 2014, Linden Research, Inc.
+//     Copyright (C) 2020, Kitty Barnett
+//     originally LGPL 2.1 only
+//   [Catznip] newview/skins/default/xui/en/menu_attachment_self.xml
+//     no copyright line in its header: the Catznip authors
+//     no licence in its header: originally the sources' LICENSE (LGPL 2.1)
 // Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
 // Project, Inc. Translated to Rust and modified by the Aurora Viewer
 // contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
@@ -3426,6 +3436,16 @@ impl World {
         self.appearances
             .get(&self.appearance_of(avatar))
             .map_or(0, |(a, _)| a.attachments.len())
+    }
+
+    /// Detach Folder for the worn object whose inventory item is `item`: the
+    /// worn items of its ordinary folder, those RLVa lets come off (`None`
+    /// when the folder is a system folder or unknown).
+    pub fn detach_folder_items(&self, item: Uuid) -> Option<Vec<Uuid>> {
+        let folder = appearance::detach_folder_of(&self.inventory, item)?;
+        let mut worn = self.worn_attachment_items();
+        worn.extend(appearance::worn_clothing(&self.inventory).into_iter().map(|(id, _)| id));
+        appearance::worn_in_ordinary_folder(&self.inventory, folder, &worn, |id| self.rlva_can_remove(id, Uuid::nil()))
     }
 
     /// Inventory items attached to our avatar (AttachItemID name-values).

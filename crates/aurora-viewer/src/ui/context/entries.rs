@@ -21,6 +21,16 @@
 //   newview/rlvactions.cpp, newview/rlvactions.h
 //     Copyright (c) 2009-2020, Kitty Barnett
 //     originally LGPL 2.1
+//   [Catznip] newview/llappearancemgr.cpp (Detach Folder)
+//     Copyright (C) 2010, Linden Research, Inc.
+//     originally LGPL 2.1 only
+//   [Catznip] newview/llviewermenu.cpp (handle_item_detach_folder)
+//     Copyright (C) 2014, Linden Research, Inc.
+//     Copyright (C) 2020, Kitty Barnett
+//     originally LGPL 2.1 only
+//   [Catznip] newview/skins/default/xui/en/menu_attachment_self.xml
+//     no copyright line in its header: the Catznip authors
+//     no licence in its header: originally the sources' LICENSE (LGPL 2.1)
 // Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
 // Project, Inc. Translated to Rust and modified by the Aurora Viewer
 // contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
@@ -590,6 +600,12 @@ fn attachment_self_menu(ui: &mut Builder, f: &Facts, key: ObjKey) {
         aurora_i18n::tr!("common-detach"),
         f.object.detach,
         CtxAction::Detach(key),
+    );
+    ui.item_if(
+        "folder-filled",
+        aurora_i18n::tr!("ui-context-detach-folder"),
+        f.object.detach && f.object.detach_folder,
+        CtxAction::DetachFolder(key),
     );
     // An Aurora addition, in no Legacy menu: the confirmation that Delete
     // of a worn item asks in Inventory ("DeleteWornItems"), offered on the
@@ -1939,6 +1955,8 @@ mod tests {
             "common-edit",
             "ui-context-edit-pbr-material",
             "common-detach",
+            // Catznip: Detach Folder, greyed unless the folder holds two worn items
+            "ui-context-detach-folder",
             // ours: Detach and Delete, in no Legacy menu
             "ui-inventory-dialogs-detach-and-delete",
             "common-save-as>",

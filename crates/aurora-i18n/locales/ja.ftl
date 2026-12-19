@@ -8004,6 +8004,7 @@ app-section-settings-reset = { $section }の設定をリセットしました。
 ui-options-all-interface-sounds-clicks-windows-conversations-l-teleportation-menus = すべてのインターフェースのサウンド：クリック、ウィンドウ、会話、L$、テレポート、メニュー、警告…（個別の設定は下）
 ui-inventory-dialogs-all-items-in-trash-will-be-permanently-deleted = ゴミ箱のすべてのアイテムが完全に削除されます。
 ui-context-detach-all = すべて取り外す
+ui-context-detach-folder = フォルダーを取り外す
 ui-notifications-clear-all = すべてクリア
 ui-bars-ignore-all-and-exit-automatically = すべて無視して自動的に終了
 common-everyone = 全員
