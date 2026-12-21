@@ -22211,8 +22211,6 @@ impl App {
                     .filter(|_| self.demo)
                     .unwrap_or(self.settings.presence_position);
                 let classic_bars = self.bars_look().0;
-                // the folder of each object that gave an offer ("Accept in")
-                self.read_offer_sources();
                 // the center's width dragged by the user; AURORA_DEMO_NOTIF_WIDTH
                 // sets it for this run only, nothing saved
                 let demo_notif_width = self
