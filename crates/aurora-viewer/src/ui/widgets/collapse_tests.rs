@@ -171,11 +171,12 @@ fn inspector_height_follows_content_after_growth_and_title_restoration() {
 fn title_double_click_collapses_and_restores_size_and_contents() {
     for fixed in [false, true] {
         let mut f = Fixture::new(fixed);
+        crate::ui::layout::set_window_collapse_keep_width(&f.ctx, true);
         let expanded = f.show(vec![]);
         let title = f.title();
         let collapsed = f.double_click(title);
         assert!(collapsed.height() < 40.0, "{collapsed:?}");
-        // fork: the bar keeps the open width (`fork::minimized_width`)
+        // "Keep full width when collapsed" on: the bar keeps the open width
         assert!((collapsed.width() - expanded.width()).abs() < 1.0, "{expanded:?} -> {collapsed:?}");
         let bodies = f.bodies;
         f.show(vec![]);
@@ -219,6 +220,7 @@ fn minimized_title_can_be_dragged_and_does_not_expand_on_single_click() {
 #[test]
 fn inspector_header_restores_geometry_and_preserves_hidden_contents() {
     let mut f = Fixture::with_header(false, true);
+    crate::ui::layout::set_window_collapse_keep_width(&f.ctx, true);
     f.details = true;
     for _ in 0..8 {
         f.show(vec![]);
@@ -226,7 +228,7 @@ fn inspector_header_restores_geometry_and_preserves_hidden_contents() {
     let expanded = f.show(vec![]);
     let collapsed = f.double_click(f.title());
     assert!(collapsed.height() >= 40.0 && collapsed.height() < 50.0, "{collapsed:?}");
-    // fork: the bar keeps the open width (`fork::minimized_width`)
+    // "Keep full width when collapsed" on: the bar keeps the open width
     assert!((collapsed.width() - expanded.width()).abs() < 1.0, "{expanded:?} -> {collapsed:?}");
     let bodies = f.bodies;
     for _ in 0..40 {
