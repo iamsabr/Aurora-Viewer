@@ -69,7 +69,7 @@ Only upstream's published releases come in (`vX.Y.Z` for stable, or a
    `./scripts/new-task.ps1 -Name "sync-vX.Y.Z" -Kind chore`.
 3. In the task, merge the release tag: `git merge vX.Y.Z`. A merge (not a
    rebase) keeps the fork's history, and each conflict is solved once.
-   Conflicts are expected in `TASKS.md` and in files the fork's features
+   Conflicts are expected in `NOTICE.md` and in files the fork's features
    change; keep both sides. If upstream changed a file `fork.rs` relies on,
    check that `fork.rs` still does what this page says.
 4. `./scripts/check.ps1`, then test the fork's features in the viewer
