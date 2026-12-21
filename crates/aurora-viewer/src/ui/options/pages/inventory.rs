@@ -179,6 +179,14 @@ pub fn page(cx: &mut Cx) {
                 &field!(received_items_date),
             );
         });
+        // Catznip's "Accept in" choice "[Object: …]": the contents of an opened
+        // object are copied into the folder it was rezzed from. Its own option,
+        // not one of the filing's: it applies whether or not deliveries are sorted.
+        cx.toggle(
+            tr!("received-filing-same-folder"),
+            tr!("received-filing-same-folder-help"),
+            &field!(received_items_same_folder),
+        );
         if changed {
             cx.s.received_items_since = crate::ui::inventory::view::now();
         }

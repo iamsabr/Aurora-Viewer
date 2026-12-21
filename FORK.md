@@ -14,6 +14,18 @@ pull requests, issues or crash reports.
   buttons in full; off, it shrinks to the short bar. Minimizing and restoring
   work the same either way, with no extra Collapse button
   (`ui/widgets.rs`, `minimized_width`).
+- **Received items sorted by region and date**: under Preferences › Inventory,
+  "Automatically sort new deliveries" can name its folders by sender or by the
+  region where the delivery arrived, and add the date
+  (`world/received_items.rs`). It is also kept on its own branch,
+  `feat/received-filing-by-region`, based on upstream's code alone, as a
+  candidate for an upstream pull request.
+- **Store opened in same folder** (from Catznip's "Accept in", the
+  `[Object: …]` choice): the same Preferences group, its own toggle, off by
+  default. Copying the contents of an opened object files the new folder in
+  the folder the object was rezzed from, instead of the inventory root. A
+  folder that is missing, in the Trash or in the Library keeps the usual
+  place (`app/contents_copy.rs`). The rest of "Accept in" is not in the fork.
 
 ## What a fork build does differently
 

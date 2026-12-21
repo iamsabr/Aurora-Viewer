@@ -272,3 +272,56 @@ fn an_unanswered_folder_creation_reports_timeout_once_and_retains_ownership_of_a
         "a late folder reply must not start transferring contents"
     );
 }
+
+/// "Store opened in same folder": the object's folder is a destination when
+/// the inventory's rule allows it, and Received Items with its folders (where
+/// deliveries are filed). The Trash, My Outfits, the Library and a missing
+/// folder are not, so the copy takes the usual place.
+#[test]
+fn the_object_folder_is_a_destination_only_when_usable() {
+    let id = Uuid::from_u128;
+    let folder = |n: u128, parent: Uuid, kind: i32, library: bool| Folder {
+        info: InvFolder {
+            id: id(n),
+            parent,
+            type_default: kind,
+            version: 1,
+            ..Default::default()
+        },
+        children: Vec::new(),
+        items: Vec::new(),
+        state: FetchState::Fetched,
+        library,
+    };
+    let mut inv = Inventory {
+        root: id(1),
+        ..Default::default()
+    };
+    inv.folders.insert(id(1), folder(1, Uuid::nil(), -1, false));
+    for (n, parent, kind, library) in [
+        (2, id(1), -1, false),
+        (3, id(1), 50, false),
+        (4, id(1), 14, false),
+        (5, id(1), -1, true),
+        (6, id(1), 48, false),
+        (7, id(3), -1, false),
+        (8, id(6), -1, false),
+    ] {
+        inv.folders.insert(id(n), folder(n, parent, kind, library));
+    }
+    inv.folders.get_mut(&id(1)).expect("root").children = vec![id(2), id(3), id(4), id(5), id(6)];
+    inv.folders.get_mut(&id(3)).expect("Received Items").children = vec![id(7)];
+    inv.folders.get_mut(&id(6)).expect("My Outfits").children = vec![id(8)];
+    for (n, expected, what) in [
+        (2, true, "an ordinary folder"),
+        (3, true, "Received Items"),
+        (7, true, "a folder in Received Items"),
+        (4, false, "the Trash"),
+        (5, false, "the Library"),
+        (6, false, "My Outfits"),
+        (8, false, "an outfit in My Outfits"),
+        (99, false, "a folder that is not in the inventory"),
+    ] {
+        assert_eq!(usable_object_folder(&inv, id(n)), expected, "{what}");
+    }
+}

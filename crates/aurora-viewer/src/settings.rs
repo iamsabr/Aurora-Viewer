@@ -1815,6 +1815,11 @@ pub struct Settings {
     /// Ends that folder's name with the day the offer arrived
     /// (" - 2026-12-06"). Off by default.
     pub received_items_date: bool,
+    /// Preferences › Inventory › Automatically sort deliveries: "Store opened
+    /// in same folder". Copying the contents of an opened object files the new
+    /// folder in the folder the object was rezzed from (Catznip's "Accept in"
+    /// choice "[Object: …]"), not in the inventory root. Off by default.
+    pub received_items_same_folder: bool,
     /// Preferences › Inventory › Received items: a notification for each
     /// Marketplace delivery (Aurora only, the Legacy Viewer just marks the
     /// inbox new; #752). On by default: nothing else tells about a gift.
@@ -3355,6 +3360,7 @@ impl Default for Settings {
             received_items_since: 0,
             received_items_folder: ReceivedFolder::Sender,
             received_items_date: false,
+            received_items_same_folder: false,
             notify_deliveries: true,
             auto_accept_inventory: false,
             auto_accept_inventory_chat: true,

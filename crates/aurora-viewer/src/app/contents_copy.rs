@@ -5,6 +5,10 @@
 //   newview/llviewerobject.cpp, newview/llviewerobject.h
 //     Copyright (C) 2010-2026, Linden Research, Inc.
 //     originally LGPL 2.1 only
+//     with Catznip's changes ([SL:KB] patches) by Kitty Barnett
+//   newview/llpanelinventoryoffer.cpp, newview/llpanelinventoryoffer.h
+//     Copyright (c) 2017, Kitty Barnett
+//     originally LGPL 2.1
 // Firestorm's changes to these sources: Copyright (C) The Phoenix Firestorm
 // Project, Inc. Translated to Rust and modified by the Aurora Viewer
 // contributors from October 2026 on (dates in the Git history). LGPL 2.1 code
@@ -16,7 +20,10 @@
 //! LLFloaterOpenObject::moveToInventory / callbackCreateInventoryCategory,
 //! move_inv_category_world_to_agent and LLInventoryCopyAndWearObserver
 //! (indra/newview/llfloateropenobject.cpp, llinventorybridge.cpp,
-//! llinventoryobserver.cpp, originally LGPL 2.1).
+//! llinventoryobserver.cpp, originally LGPL 2.1). The object's folder as the
+//! copy's destination ("Store opened in same folder") is Catznip's "Accept in"
+//! choice "[Object: …]" (llfloateropenobject.cpp, llpanelinventoryoffer.cpp,
+//! by Kitty Barnett, originally LGPL 2.1).
 
 use super::*;
 use crate::ui::object_actions::{CopyConfirm, CopyRequest};
@@ -71,6 +78,25 @@ fn copy_approval_covers(
     }
     let approved: HashSet<_> = before.moved.iter().copied().collect();
     after.moved.iter().all(|item| approved.contains(item)) && (!after.scripted || before.scripted)
+}
+
+/// The system folder type of Received Items (FT_INBOX).
+const FT_INBOX: i32 = 50;
+/// The system folder type of the Trash (FT_TRASH).
+const FT_TRASH: i32 = 14;
+
+/// A folder a copy may file into, when it is an object's folder: the
+/// inventory's own destination rule (`rules::destination`), and Received Items
+/// with its folders, which that rule leaves out but Catznip allows, since
+/// deliveries are filed there. Not the Trash, the Library, or a folder that
+/// is gone. Port of the usable rule of Catznip's "Accept in" (its destination
+/// folder check in llpanelinventoryoffer.cpp).
+fn usable_object_folder(inv: &crate::world::inventory::Inventory, folder: Uuid) -> bool {
+    rules::destination(inv, folder)
+        || (rules::in_type(inv, folder, FT_INBOX)
+            && inv.folders.contains_key(&folder)
+            && !rules::library(inv, folder)
+            && !rules::in_type(inv, folder, FT_TRASH))
 }
 
 #[derive(Default)]
@@ -334,19 +360,40 @@ impl App {
         self.create_contents_folder(confirm.request);
     }
 
-    /// createNewCategory under the root, or under Clothing for a copy to wear.
+    /// The folder an object's contents are copied into when "Store opened in
+    /// same folder" is on: the folder the object was rezzed from, as Catznip's
+    /// "Accept in" choice "[Object: …]" (LLFloaterOpenObject::moveToInventory).
+    /// None when the option is off, or the folder is unknown or not usable now:
+    /// the copy then takes the usual place, as Catznip does.
+    fn same_folder_destination(&self, object: Uuid) -> Option<Uuid> {
+        if !self.settings.received_items_same_folder {
+            return None;
+        }
+        let props = self.build.props.get(&object).or_else(|| self.interactions.props.get(&object))?;
+        if !props.full || props.folder_id.is_nil() {
+            return None;
+        }
+        usable_object_folder(&self.world.inventory, props.folder_id).then_some(props.folder_id)
+    }
+
+    /// createNewCategory under the object's folder when "Store opened in same
+    /// folder" applies, else under the root, or under Clothing for a copy to wear.
     fn create_contents_folder(&mut self, request: CopyRequest) {
         let id = Uuid::new_v4();
         let name = crate::build::task_inventory::contents_folder_name(&request.name);
         self.inventory_ui
             .begin_contents_copy(id, aurora_i18n::tr!("contents-copy-requested", folder = name.as_str()));
+        let same_folder = self.same_folder_destination(request.object);
         let inv = &self.world.inventory;
-        let parent = if request.wear.is_some() {
-            crate::world::appearance::system_folder(inv, FT_CLOTHING).unwrap_or(inv.root)
-        } else {
-            inv.root
-        };
-        if !rules::destination(inv, parent) {
+        let parent = same_folder.unwrap_or_else(|| {
+            if request.wear.is_some() {
+                crate::world::appearance::system_folder(inv, FT_CLOTHING).unwrap_or(inv.root)
+            } else {
+                inv.root
+            }
+        });
+        // the object's folder has passed the usable rule already
+        if same_folder.is_none() && !rules::destination(inv, parent) {
             self.contents_copy_failed(id, aurora_i18n::tr!("task-transfer-destination").to_owned());
             return;
         }
