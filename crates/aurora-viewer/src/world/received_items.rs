@@ -20,8 +20,10 @@
 use super::World;
 use super::inventory::{FetchState, Inventory, actions};
 use super::notifications::{im, offered_object};
+use aurora_net::build::{BuildCmd, ObjectProps};
 use aurora_net::inventory::operations::{Mutation, Operation};
 use aurora_net::{InstantMessage, NetCommand, NetEvent};
+use glam::Vec3;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::time::{Duration, Instant};
 use uuid::Uuid;
@@ -29,6 +31,11 @@ use uuid::Uuid;
 pub const FOLDER: &str = "Received items";
 const LIMIT: usize = 256;
 const TIMEOUT: Duration = Duration::from_secs(120);
+/// How long an object offer waits for the properties of the objects it may
+/// come from, before it is matched with the ones that came.
+const OBJECT_WAIT: Duration = Duration::from_secs(3);
+/// Between two requests for a rezzed object whose reply had no folder yet.
+const FOLDER_RETRY: Duration = Duration::from_secs(1);
 /// An offer flagged offline is a stored one, read at login, only when it
 /// carries the time it was stored and that time is this old. The grid also
 /// flags offline what a vendor's scripted object gives while the agent is
@@ -93,12 +100,59 @@ pub fn deliveries(inv: &Inventory) -> impl Iterator<Item = Uuid> + '_ {
     marketplace.chain(senders)
 }
 
+/// Where an object sent an offer: its region and its position in the region
+/// (InstantMessagePlace), the two the offer carries.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Place {
+    pub region: Uuid,
+    pub position: Vec3,
+}
+
+/// One of the agent's objects, from its ObjectProperties: its name, and the
+/// folder it was rezzed from, which is where an offer from it is filed.
+#[derive(Clone)]
+struct OwnObject {
+    name: String,
+    owner: Uuid,
+    folder: Uuid,
+}
+
+/// The folder an object offer is filed in.
+enum Placed {
+    /// The object's folder, the offer's accept destination (Catznip's "Accept in").
+    Use(Uuid),
+    /// Its properties are still on their way: try again.
+    Wait,
+    /// Not one of the agent's objects, or not one that can be told apart: the
+    /// usual folder of the sender or the region.
+    Normal,
+}
+
+/// The folder of the agent's own object that has the offer's object name, if
+/// it is the only one. `objects` is the (name, folder, own) of each candidate;
+/// zero or several matches are an error with their number.
+fn offer_folder(object_name: &str, objects: &[(String, Uuid, bool)]) -> Result<Uuid, usize> {
+    let folders: Vec<Uuid> = objects
+        .iter()
+        .filter(|(name, _, own)| *own && name == object_name)
+        .map(|(_, folder, _)| *folder)
+        .collect();
+    match folders.as_slice() {
+        [folder] => Ok(*folder),
+        other => Err(other.len()),
+    }
+}
+
 #[derive(Clone)]
 struct Sender {
     id: Uuid,
     group: bool,
     /// Only direct avatar offers carry a legacy avatar name in their header.
     legacy: String,
+    /// For an object's offer: the place it was sent from, and the object's name
+    /// (the offer's FromAgentName).
+    place: Option<Place>,
+    object_name: String,
     /// The agent's region when the offer arrived; empty for a stored offer,
     /// which arrives at login wherever the agent logs in (`stored`).
     region: String,
@@ -169,11 +223,25 @@ pub struct ReceivedItems {
     awaiting: HashMap<Uuid, Instant>,
     cleanup_at: Option<Instant>,
     pub(crate) receipts: Vec<Receipt>,
+    /// Preferences › Inventory › Sort opened in same folder: an offer from one
+    /// of the agent's own objects is filed in that object's folder.
+    pub same_folder: bool,
+    /// The place sent with the object offer that comes next (InstantMessagePlace).
+    place: Option<Place>,
+    /// The properties of the objects asked about, by object id (ObjectProperties).
+    objects: HashMap<Uuid, OwnObject>,
+    /// Objects whose properties were asked for, once each.
+    asked_objects: HashMap<Uuid, Instant>,
 }
 
 impl ReceivedItems {
     /// `region`: the agent's region now, the one the offer arrives in.
     pub fn offer(&mut self, im: &InstantMessage, notification: u64, region: &str) {
+        // the place belongs to the message that came right after it
+        let place = self.place.take();
+        if im.dialog == im::TASK_INVENTORY_OFFERED && place.is_none() {
+            log::info!("received item filing: object offer without its place: usual place");
+        }
         if !self.enabled || im.from_agent_id.is_nil() || (im.offline && im.timestamp != 0 && i64::from(im.timestamp) < self.enabled_since) {
             return;
         }
@@ -191,6 +259,12 @@ impl ReceivedItems {
             id: im.from_agent_id,
             group: im.from_group,
             legacy: if im.dialog == im::INVENTORY_OFFERED {
+                im.from_name.clone()
+            } else {
+                String::new()
+            },
+            place: place.filter(|_| im.dialog == im::TASK_INVENTORY_OFFERED),
+            object_name: if im.dialog == im::TASK_INVENTORY_OFFERED {
                 im.from_name.clone()
             } else {
                 String::new()
@@ -220,6 +294,153 @@ impl ReceivedItems {
                 },
                 since: Instant::now(),
             });
+        }
+    }
+
+    /// The place of the object offer that comes next (InstantMessagePlace).
+    pub(crate) fn note_place(&mut self, region: Uuid, position: Vec3) {
+        self.place = Some(Place { region, position });
+    }
+
+    /// The properties the simulator sent, for the objects an offer may come from.
+    pub(crate) fn note_properties(&mut self, props: &[ObjectProps]) {
+        for p in props.iter().filter(|p| !p.name.is_empty()) {
+            // a reply with no folder is sent right after a rez: the request
+            // is kept, so that placed_folder asks again
+            if p.folder_id.is_nil() {
+                log::info!(
+                    "received item filing: properties of {} came with no folder, asking again",
+                    p.object_id
+                );
+            } else if let Some(asked) = self.asked_objects.remove(&p.object_id) {
+                log::info!(
+                    "received item filing: properties of {} came after {} ms",
+                    p.object_id,
+                    asked.elapsed().as_millis()
+                );
+            }
+            if self.objects.len() >= LIMIT * 16 {
+                self.objects.clear();
+            }
+            self.objects.insert(
+                p.object_id,
+                OwnObject {
+                    name: p.name.clone(),
+                    owner: p.owner_id,
+                    folder: p.folder_id,
+                },
+            );
+        }
+    }
+
+    /// The folder of an object offer from one of the agent's own objects, as
+    /// Catznip's getFolderFromObject (indra/newview/llpanelinventoryoffer.cpp):
+    /// the object at the place the offer was sent from, with the offer's name.
+    /// A worn object is matched by its inventory item, whose name and folder are
+    /// its object's own and where it is now; no property request is needed. A
+    /// rezzed object is matched by its properties: its name, and the folder the
+    /// simulator reports for it, which can be older than where its item is now.
+    fn placed_folder(&mut self, world: &World, sender: &Sender, place: Place, late: bool, out: &mut Vec<NetCommand>) -> Placed {
+        let agent = world.agent_id;
+        let Some(main) = world.main_region else {
+            log::info!("received item filing: object offer kept: no region yet");
+            return Placed::Normal;
+        };
+        let region = world.regions.get(&main).and_then(|r| r.info.as_ref()).map(|info| info.region_id);
+        if sender.id != agent {
+            log::info!("received item filing: object offer kept: sent by someone else");
+            return Placed::Normal;
+        }
+        if region != Some(place.region) {
+            log::info!("received item filing: object offer kept: sent from another region");
+            return Placed::Normal;
+        }
+        // (object id, region, the worn inventory item or none)
+        let mut candidates = Vec::new();
+        for (_, o) in world.objects.iter() {
+            if o.key.region == main && o.parent_id == 0 && o.position.distance(place.position) < 0.05 {
+                candidates.push((o.full_id, o.key.region, o.key.local_id, None));
+            }
+        }
+        if let Some(me) = world.objects.index_of_uuid(&agent).and_then(|i| world.objects.get(i)) {
+            for &i in world.objects.children_of(&me.key) {
+                if let Some(o) = world.objects.get(i)
+                    && let Some(item) = o.attachment_item_id()
+                {
+                    candidates.push((o.full_id, o.key.region, o.key.local_id, Some(item)));
+                }
+            }
+        }
+        // a rezzed object's properties are asked for, once, and waited for
+        let now = Instant::now();
+        let mut waiting = false;
+        for &(object, handle, local, _) in candidates.iter().filter(|c| c.3.is_none()) {
+            let known = self.objects.get(&object).is_some_and(|p| !p.folder.is_nil());
+            if !known {
+                let due = self
+                    .asked_objects
+                    .get(&object)
+                    .is_none_or(|asked| now.duration_since(*asked) >= FOLDER_RETRY);
+                if due {
+                    self.asked_objects.insert(object, now);
+                    // ObjectSelect is what the contents copy does: the simulator answers with the full
+                    // properties, the folder included; the Family request does not carry it
+                    out.push(NetCommand::Build(BuildCmd::Select {
+                        handle,
+                        local_ids: vec![local],
+                    }));
+                    out.push(NetCommand::Build(BuildCmd::Deselect {
+                        handle,
+                        local_ids: vec![local],
+                    }));
+                }
+                waiting = true;
+            }
+        }
+        if waiting && !late {
+            return Placed::Wait;
+        }
+        // what each candidate is called and where it is, from its inventory item
+        // (worn) or its properties (rezzed)
+        let identity = |object: &Uuid, item: &Option<Uuid>| -> Option<(String, Uuid, bool)> {
+            match item {
+                Some(item) => world.inventory.items.get(item).map(|i| (i.name.clone(), i.parent, true)),
+                None => self.objects.get(object).map(|p| (p.name.clone(), p.folder, p.owner == agent)),
+            }
+        };
+        for (object, _, _, item) in &candidates {
+            let state = match (item, identity(object, item)) {
+                (Some(_), Some(_)) => "inventory item in".to_owned(),
+                (Some(_), None) => "inventory item not loaded".to_owned(),
+                (None, Some(_)) => "properties in".to_owned(),
+                (None, None) => match self.asked_objects.get(object) {
+                    Some(asked) => format!("properties missing, asked {} ms ago", now.duration_since(*asked).as_millis()),
+                    None => "properties missing".to_owned(),
+                },
+            };
+            let name = identity(object, item).map_or_else(|| "-".to_owned(), |(name, _, _)| name);
+            log::info!(
+                "received item filing: candidate {object} ({}), name {name:?}, {state}",
+                if item.is_some() { "worn" } else { "rezzed" }
+            );
+        }
+        let objects: Vec<(String, Uuid, bool)> = candidates
+            .iter()
+            .filter_map(|(object, _, _, item)| identity(object, item))
+            .collect();
+        let folder = match offer_folder(&sender.object_name, &objects) {
+            Ok(folder) => folder,
+            Err(count) => {
+                log::info!("received item filing: object offer matches {count} of the agent's objects, usual place");
+                return Placed::Normal;
+            }
+        };
+        if actions::destination(&world.inventory, folder) {
+            log::info!("received item filing: object offer goes in the folder of the agent's object");
+            Placed::Use(folder)
+        } else {
+            log::info!("received item filing: object offer's folder {folder} cannot take items, usual place");
+            Placed::Normal
         }
     }
 
@@ -424,70 +645,89 @@ impl ReceivedItems {
                 return out;
             }
         }
-        let sender = &pending.sender;
-        // A stored offer, or one that came while the region's name was
-        // unknown, has no region of its own: it keeps its sender's folder.
-        let region = (self.naming.by_region && !sender.region.trim().is_empty()).then(|| sender.region.clone());
-        let by_region = region.is_some();
-        let name = if let Some(region) = region {
-            Some(region)
-        } else if sender.group {
-            let name = world
-                .groups
-                .groups
-                .iter()
-                .find(|g| g.id == sender.id)
-                .map(|g| g.name.clone())
-                .or_else(|| world.search.groups.get(&sender.id).map(|g| g.name.clone()));
-            if name.is_none() && self.asked_groups.insert(sender.id) {
-                world.search.request_group(sender.id);
-            }
-            name
-        } else {
-            world
-                .social
-                .avatar_names
-                .get(&sender.id)
-                .filter(|n| !n.legacy_first.is_empty())
-                .map(|n| {
-                    format!(
-                        "{} {}",
-                        n.legacy_first,
-                        if n.legacy_last.is_empty() { "Resident" } else { &n.legacy_last }
-                    )
-                })
-                .or_else(|| world.social.names.get(&sender.id).cloned())
-                .or_else(|| (!sender.legacy.is_empty()).then(|| sender.legacy.clone()))
+        let sender = pending.sender.clone();
+        let accepted = matches!(pending.delivery, Delivery::Accept(_));
+        // the properties of the candidates may never come: after a few seconds
+        // the offer is matched with the ones that did
+        let late = now.duration_since(pending.since) >= OBJECT_WAIT;
+        let placed = match sender.place.filter(|_| accepted && self.same_folder) {
+            Some(place) => self.placed_folder(world, &sender, place, late, &mut out),
+            None => Placed::Normal,
         };
-        let Some(mut name) = name else {
+        if matches!(placed, Placed::Wait) {
             self.pending.rotate_left(1);
             return out;
-        };
-        if !by_region && !sender.group && !name.contains(' ') {
-            name.push_str(" Resident");
         }
-        let name = folder_name(&name, sender.received, self.naming.date);
-        if name.trim().is_empty() || name.chars().any(|c| c.is_control() || matches!(c, '/' | '\\')) {
-            log::warn!("received item filing: invalid folder name");
-            self.fallback(&mut out);
-            return out;
-        }
-        let inv = &mut world.inventory;
-        let mut parent = inv.root;
-        for part in [super::bridge::FOLDER, FOLDER, &name] {
-            inv.request(parent);
-            if !inv.folders.get(&parent).is_some_and(|f| f.state == FetchState::Fetched) {
-                return out;
+        let parent = 'folder: {
+            if let Placed::Use(folder) = placed {
+                break 'folder folder;
             }
-            let Some(id) = child(inv, parent, part) else {
-                self.create(parent, part, now, &mut out);
+            // A stored offer, or one that came while the region's name was
+            // unknown, has no region of its own: it keeps its sender's folder.
+            let region = (self.naming.by_region && !sender.region.trim().is_empty()).then(|| sender.region.clone());
+            let by_region = region.is_some();
+            let name = if let Some(region) = region {
+                Some(region)
+            } else if sender.group {
+                let name = world
+                    .groups
+                    .groups
+                    .iter()
+                    .find(|g| g.id == sender.id)
+                    .map(|g| g.name.clone())
+                    .or_else(|| world.search.groups.get(&sender.id).map(|g| g.name.clone()));
+                if name.is_none() && self.asked_groups.insert(sender.id) {
+                    world.search.request_group(sender.id);
+                }
+                name
+            } else {
+                world
+                    .social
+                    .avatar_names
+                    .get(&sender.id)
+                    .filter(|n| !n.legacy_first.is_empty())
+                    .map(|n| {
+                        format!(
+                            "{} {}",
+                            n.legacy_first,
+                            if n.legacy_last.is_empty() { "Resident" } else { &n.legacy_last }
+                        )
+                    })
+                    .or_else(|| world.social.names.get(&sender.id).cloned())
+                    .or_else(|| (!sender.legacy.is_empty()).then(|| sender.legacy.clone()))
+            };
+            let Some(mut name) = name else {
+                self.pending.rotate_left(1);
                 return out;
             };
-            parent = id;
-        }
+            if !by_region && !sender.group && !name.contains(' ') {
+                name.push_str(" Resident");
+            }
+            let name = folder_name(&name, sender.received, self.naming.date);
+            if name.trim().is_empty() || name.chars().any(|c| c.is_control() || matches!(c, '/' | '\\')) {
+                log::warn!("received item filing: invalid folder name");
+                self.fallback(&mut out);
+                return out;
+            }
+            let inv = &mut world.inventory;
+            let mut parent = inv.root;
+            for part in [super::bridge::FOLDER, FOLDER, &name] {
+                inv.request(parent);
+                if !inv.folders.get(&parent).is_some_and(|f| f.state == FetchState::Fetched) {
+                    return out;
+                }
+                let Some(id) = child(inv, parent, part) else {
+                    self.create(parent, part, now, &mut out);
+                    return out;
+                };
+                parent = id;
+            }
+            parent
+        };
+        let inv = &mut world.inventory;
         // A scripted offer does not identify the delivered UUID. Its initial
         // contents distinguish the new receipt from older gifts in this folder.
-        if matches!(pending.delivery, Delivery::Accept(_)) {
+        if accepted {
             inv.request(parent);
             if !inv.folders.get(&parent).is_some_and(|f| f.state == FetchState::Fetched) {
                 return out;

@@ -4339,6 +4339,10 @@ impl World {
                 self.on_im(im);
                 None
             }
+            NetEvent::InstantMessagePlace { region_id, position } => {
+                self.received_items.note_place(region_id, position);
+                None
+            }
             NetEvent::OfflineMessagesFailed => {
                 // requestOfflineMessagesCoro: "Falling back to legacy method."
                 self.groups.out.push(aurora_net::NetCommand::RequestOfflineMessagesLegacy);

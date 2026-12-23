@@ -21,7 +21,7 @@
 //! move_inv_category_world_to_agent and LLInventoryCopyAndWearObserver
 //! (indra/newview/llfloateropenobject.cpp, llinventorybridge.cpp,
 //! llinventoryobserver.cpp, originally LGPL 2.1). The object's folder as the
-//! copy's destination ("Store opened in same folder") is Catznip's "Accept in"
+//! copy's destination ("Sort opened in same folder") is Catznip's "Accept in"
 //! choice "[Object: …]" (llfloateropenobject.cpp, llpanelinventoryoffer.cpp,
 //! by Kitty Barnett, originally LGPL 2.1).
 
@@ -360,7 +360,7 @@ impl App {
         self.create_contents_folder(confirm.request);
     }
 
-    /// The folder an object's contents are copied into when "Store opened in
+    /// The folder an object's contents are copied into when "Sort opened in
     /// same folder" is on: the folder the object was rezzed from, as Catznip's
     /// "Accept in" choice "[Object: …]" (LLFloaterOpenObject::moveToInventory).
     /// None when the option is off, or the folder is unknown or not usable now:
@@ -376,7 +376,7 @@ impl App {
         usable_object_folder(&self.world.inventory, props.folder_id).then_some(props.folder_id)
     }
 
-    /// createNewCategory under the object's folder when "Store opened in same
+    /// createNewCategory under the object's folder when "Sort opened in same
     /// folder" applies, else under the root, or under Clothing for a copy to wear.
     fn create_contents_folder(&mut self, request: CopyRequest) {
         let id = Uuid::new_v4();
@@ -392,6 +392,23 @@ impl App {
                 inv.root
             }
         });
+        // Which folder the copy goes to and why (ids only, no names): the
+        // reported folder of the object, or the usual place when it is missing.
+        let props = self
+            .build
+            .props
+            .get(&request.object)
+            .or_else(|| self.interactions.props.get(&request.object));
+        let reported = match props {
+            None => "no properties".to_owned(),
+            Some(p) => format!("properties full {}, reported folder {}", p.full, p.folder_id),
+        };
+        log::info!(
+            "contents copy destination: folder {parent} (same folder option {}, {reported}, object {}, wear {})",
+            self.settings.received_items_same_folder,
+            request.object,
+            request.wear.is_some()
+        );
         // the object's folder has passed the usable rule already
         if same_folder.is_none() && !rules::destination(inv, parent) {
             self.contents_copy_failed(id, aurora_i18n::tr!("task-transfer-destination").to_owned());

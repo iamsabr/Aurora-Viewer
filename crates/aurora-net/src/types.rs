@@ -882,6 +882,15 @@ pub enum NetEvent {
         typing: bool,
     },
     InstantMessage(InstantMessage),
+    /// Where an object sent the instant message that follows it (dialog 9, an
+    /// object's inventory offer): its region and position (ImprovedInstantMessage
+    /// RegionID and Position). The offer's own id is no object id, so the
+    /// auto-sort filing matches the object by these, as Catznip does
+    /// (LLPanelInventoryOfferFolder, llimprocessing.cpp).
+    InstantMessagePlace {
+        region_id: Uuid,
+        position: Vec3,
+    },
     Appearance(AvatarAppearance),
     Sun(SunInfo),
     CoarseLocations {

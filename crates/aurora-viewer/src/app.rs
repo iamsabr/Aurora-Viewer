@@ -5127,6 +5127,7 @@ impl App {
                 self.object_profile.on_properties(&props);
                 // before the Area Search filter, which can drop the answer
                 self.ik_editor.update_poser_subject_names(&props);
+                self.world.received_items.note_properties(&props);
                 let props = self.area_search_build_properties(props, &area_reads);
                 self.build.on_properties(&self.world, props);
             }
@@ -12651,6 +12652,7 @@ impl App {
         self.world.events_this_frame = 0;
         self.sync_script_debug();
         self.world.received_items.enabled = self.settings.sort_received_items;
+        self.world.received_items.same_folder = self.settings.received_items_same_folder;
         self.world.received_items.naming = self
             .world
             .received_items

@@ -20,12 +20,19 @@ pull requests, issues or crash reports.
   (`world/received_items.rs`). It is also kept on its own branch,
   `feat/received-filing-by-region`, based on upstream's code alone, as a
   candidate for an upstream pull request.
-- **Store opened in same folder** (from Catznip's "Accept in", the
-  `[Object: …]` choice): the same Preferences group, its own toggle, off by
-  default. Copying the contents of an opened object files the new folder in
-  the folder the object was rezzed from, instead of the inventory root. A
-  folder that is missing, in the Trash or in the Library keeps the usual
-  place (`app/contents_copy.rs`). The rest of "Accept in" is not in the fork.
+- **Sort opened in same folder** (from Catznip's "Accept in", the
+  `[Object: …]` choice): in the drawer of "Automatically sort new deliveries"
+  (the same Preferences group), off by default. Two paths:
+  - copying the contents of an object you own files the new folder in the
+    folder the object is in (`app/contents_copy.rs`);
+  - an offer from an object you own (opening a box sends one) is filed in
+    the object's folder, by the object at the offer's place and name
+    (`world/received_items.rs`, `placed_folder`): a worn object's folder is
+    its item's current one, a rezzed object's the folder the simulator reports
+    for it, which can be older than where its item is now.
+
+  A folder that is missing, in the Trash or in the Library keeps the usual
+  place. The rest of "Accept in" is not in the fork.
 
 ## What a fork build does differently
 

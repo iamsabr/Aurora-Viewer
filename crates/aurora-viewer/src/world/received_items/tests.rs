@@ -681,3 +681,33 @@ fn received_filing_tells_a_stored_offer_from_a_just_sent_one() {
     im.timestamp = (now - STORED_AGE - 1) as u32;
     assert!(stored(&im, now), "sent before the login");
 }
+
+#[test]
+fn offer_folder_takes_the_only_own_object_with_the_offer_name() {
+    let folder = Uuid::from_u128(7);
+    let other = Uuid::from_u128(8);
+    let objects = vec![
+        ("Box".to_owned(), folder, true),
+        ("Box Two".to_owned(), other, true),
+        ("Box".to_owned(), other, false),
+    ];
+    assert_eq!(offer_folder("Box", &objects), Ok(folder));
+}
+
+#[test]
+fn offer_folder_refuses_no_match_or_several_matches() {
+    let a = Uuid::from_u128(1);
+    let b = Uuid::from_u128(2);
+    assert_eq!(offer_folder("Box", &[]), Err(0));
+    assert_eq!(offer_folder("Box", &[("Crate".to_owned(), a, true)]), Err(0));
+    // a worn and a rezzed copy of the same name: the place is not known
+    let both = vec![("Box".to_owned(), a, true), ("Box".to_owned(), b, true)];
+    assert_eq!(offer_folder("Box", &both), Err(2));
+}
+
+#[test]
+fn offer_folder_ignores_objects_that_are_not_the_agents() {
+    let folder = Uuid::from_u128(3);
+    let objects = vec![("Box".to_owned(), folder, false)];
+    assert_eq!(offer_folder("Box", &objects), Err(0));
+}

@@ -1815,10 +1815,10 @@ pub struct Settings {
     /// Ends that folder's name with the day the offer arrived
     /// (" - 2026-12-06"). Off by default.
     pub received_items_date: bool,
-    /// Preferences › Inventory › Automatically sort deliveries: "Store opened
-    /// in same folder". Copying the contents of an opened object files the new
-    /// folder in the folder the object was rezzed from (Catznip's "Accept in"
-    /// choice "[Object: …]"), not in the inventory root. Off by default.
+    /// Preferences › Inventory › Automatically sort new deliveries (its drawer):
+    /// "Sort opened in same folder". Copying the contents of an opened object
+    /// files the new folder in the folder the object was rezzed from (Catznip's
+    /// "Accept in" choice "[Object: …]"), not in the inventory root. Off by default.
     pub received_items_same_folder: bool,
     /// Preferences › Inventory › Received items: a notification for each
     /// Marketplace delivery (Aurora only, the Legacy Viewer just marks the

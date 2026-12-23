@@ -6000,6 +6000,16 @@ impl Session<'_> {
             }
             // every dialog, IM_TYPING_START / STOP included: the world turns
             // those into "is typing", never into a line
+            // IM_TASK_INVENTORY_OFFERED: an object's offer
+            if b.dialog == 9 {
+                emit(
+                    self.sh,
+                    NetEvent::InstantMessagePlace {
+                        region_id: b.region_id,
+                        position: b.position,
+                    },
+                );
+            }
             emit(
                 self.sh,
                 NetEvent::InstantMessage(InstantMessage {

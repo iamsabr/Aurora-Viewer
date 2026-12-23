@@ -273,7 +273,7 @@ fn an_unanswered_folder_creation_reports_timeout_once_and_retains_ownership_of_a
     );
 }
 
-/// "Store opened in same folder": the object's folder is a destination when
+/// "Sort opened in same folder": the object's folder is a destination when
 /// the inventory's rule allows it, and Received Items with its folders (where
 /// deliveries are filed). The Trash, My Outfits, the Library and a missing
 /// folder are not, so the copy takes the usual place.
